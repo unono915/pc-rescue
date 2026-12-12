@@ -375,3 +375,4 @@ button{font:inherit;color:inherit}
 /* 화면 속 출동의 시범 안내는 화면을 가리지 않게 왼쪽 아래에 */
 #scr-mission.drill .demo-bar{left:28px;top:auto;bottom:24px;transform:none;width:330px;text-align:left}
 #scr-mission.drill .demo-end{flex-direction:column;align-items:stretch}
+#scr-mission.demo .coach{display:none!important}

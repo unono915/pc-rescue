@@ -77,7 +77,8 @@
       const sc = scale();
       w.x = Math.max(-(w.w - 90), Math.min(W - 90, drag.x + (e.clientX - drag.sx) / sc));
       w.y = Math.max(0, Math.min(WH - 34, drag.y + (e.clientY - drag.sy) / sc));
-      drag.el.style.left = w.x + 'px'; drag.el.style.top = w.y + 'px';
+      const el = root.querySelector(`[data-k="win-${drag.id}"]`); // 앞으로 가져오며 다시 그려졌을 수 있다
+      if (el) { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; }
       drag.moved = true;
     });
     root.addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); } });
@@ -119,7 +120,7 @@
         const tt = el.querySelector('.d-win-title');
         tt.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('[data-w]')) return;
-          tapTwice('title-' + id, () => { if (!w.max) drag = { id, el, sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false }; }, () => { drag = null; winAct(id, 'max'); });
+          tapTwice('title-' + id, () => { if (!w.max) drag = { id, sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false }; }, () => { drag = null; winAct(id, 'max'); });
         });
         el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button === 0) winAct(id, b.dataset.w); }));
         wire(el, w);
