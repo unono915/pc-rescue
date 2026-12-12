@@ -57,7 +57,7 @@
     [['ControlLeft', 'Ctrl', 1.4], ['AltLeft', 'Alt', 1.4], ['Lang2', '한자', 1.2], ['Space', 'Space (스페이스)', 7.4], ['Lang1', '한/영', 1.2], ['ControlRight', 'Ctrl', 2.4]]
   ];
   const ARROWS = [['ArrowUp', '↑', 1, 1, 4], ['ArrowLeft', '←', 1, 0, 5], ['ArrowDown', '↓', 1, 1, 5], ['ArrowRight', '→', 1, 2, 5]];
-  function buildKeyboard(parent, U, left, top) {
+  function buildKeyboard(parent, U, left, top, rows) {
     const box = div('kb', null, parent);
     box.style.left = left + 'px'; box.style.top = top + 'px';
     const map = {};
@@ -68,9 +68,9 @@
       k.style.fontSize = Math.round(U * (label.length > 6 ? 0.3 : 0.38)) + 'px';
       map[code] = k;
     };
-    ROWS.forEach((row, y) => { let x = 0; row.forEach(([c, l, w]) => { put(c, l, w, x, y); x += w; }); });
-    ARROWS.forEach(([c, l, w, x, y]) => put(c, l, w, 15.6 + x, y));
-    box.style.width = (18.6 * U) + 'px'; box.style.height = (6 * U) + 'px';
+    (rows || ROWS).forEach((row, y) => { let x = 0; row.forEach(([c, l, w]) => { put(c, l, w, x, y); x += w; }); });
+    if (!rows) ARROWS.forEach(([c, l, w, x, y]) => put(c, l, w, 15.6 + x, y));
+    box.style.width = ((rows ? 15 : 18.6) * U) + 'px'; box.style.height = ((rows || ROWS).length * U) + 'px';
     return map;
   }
   const KEY_NAME = (code) => {
@@ -110,7 +110,7 @@
         const step = (now) => { if (cur !== c) return; const dt = Math.min(80, now - last) / 1000; last = now; fn(dt); c.rafs[0] = requestAnimationFrame(step); };
         c.rafs[0] = requestAnimationFrame(step);
       },
-      keyboard: (parent, U, left, top) => { kbMap = buildKeyboard(parent, U, left, top); return kbMap; },
+      keyboard: (parent, U, left, top, rows) => { kbMap = buildKeyboard(parent, U, left, top, rows); return kbMap; },
       setHint: (fn) => { c.hintEl = fn; },
       onKey: (fn) => { c.onKey = fn; },
       refreshHint: () => refreshHint()
@@ -537,6 +537,6 @@
     });
   };
 
-  window.TRAIN = { start, stop, active, point, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H } };
+  window.TRAIN = { start, stop, active, point, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H, L } };
   window.__train = { get cur() { return cur; } };
 })();

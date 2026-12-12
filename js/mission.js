@@ -244,10 +244,12 @@
         else if (s.act === 'dbl') { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); await wait(130); await tap(); const e2 = q() || e; fire(e2, 'pointerdown', cx, cy); fire(e2, 'pointerup', cx, cy); }
         else if (s.act === 'drag') {
           const st = $('#stage').getBoundingClientRect(), sc = st.width / 1280, h = $('#m-hand'), p0 = stageXY(e);
+          const tg = s.to && document.querySelector(`#drill-screen [data-k="${s.to}"]`), tb = tg && tg.getBoundingClientRect();
+          const by = tb ? [(tb.left + tb.width / 2 - cx) / sc, (tb.top + tb.height / 2 - cy) / sc] : s.by;
           fire(e, 'pointerdown', cx, cy); h.style.transition = 'none'; h.classList.add('grab');
           const T0 = performance.now(), TT = 1000;
-          await new Promise(res => { const f = (now) => { const k = Math.min(1, (now - T0) / TT); fire(e, 'pointermove', cx + s.by[0] * sc * k, cy + s.by[1] * sc * k); h.style.left = (p0[0] + s.by[0] * k) + 'px'; h.style.top = (p0[1] + s.by[1] * k) + 'px'; if (k < 1 && M === mine) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-          fire(e, 'pointerup', cx + s.by[0] * sc, cy + s.by[1] * sc); h.style.transition = ''; h.classList.remove('grab');
+          await new Promise(res => { const f = (now) => { const k = Math.min(1, (now - T0) / TT); fire(e, 'pointermove', cx + by[0] * sc * k, cy + by[1] * sc * k); h.style.left = (p0[0] + by[0] * k) + 'px'; h.style.top = (p0[1] + by[1] * k) + 'px'; if (k < 1 && M === mine) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+          fire(e, 'pointerup', cx + by[0] * sc, cy + by[1] * sc); h.style.transition = ''; h.classList.remove('grab');
         } else { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); }
       }
     } else if (s.plug) {

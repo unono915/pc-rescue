@@ -376,3 +376,39 @@ button{font:inherit;color:inherit}
 #scr-mission.drill .demo-bar{left:28px;top:auto;bottom:24px;transform:none;width:330px;text-align:left}
 #scr-mission.drill .demo-end{flex-direction:column;align-items:stretch}
 #scr-mission.demo .coach{display:none!important}
+/* 단축키 도장: 화면 키보드와 클립보드 */
+.k-kbpanel{position:absolute;left:0;right:0;bottom:0;height:152px;background:#F1EEF8;border-top:2px solid #DCD3F5;z-index:80}
+.k-kbpanel .kb-key{cursor:pointer;font-size:12px}
+.k-kbpanel .kb-key.on{background:#FFD166;box-shadow:0 3px 0 #E0A93A;font-weight:bold}
+.k-kbinfo{position:absolute;left:12px;top:10px;width:300px}
+.k-kbnow{background:#fff;border-radius:10px;padding:10px 12px;text-align:center;font-family:var(--font-title);font-size:24px;min-height:52px;box-shadow:0 3px 0 #DCD3F5}
+.k-kbnow .k-q{color:#A9A1C2}
+.k-kbtip{font-size:13px;line-height:1.55;color:var(--ink2);margin-top:8px}.k-kbtip .k-on{background:#FFD166;color:var(--ink);padding:0 4px;border-radius:4px}
+.k-sel{cursor:text}.k-sel .tk{border-radius:2px}.k-sel .tk.on{background:#5A8CF0;color:#fff}
+.k-quote{margin:8px 0;padding:12px 14px;background:#FFF6E0;border-radius:8px;font-size:18px;line-height:1.7;white-space:pre-wrap}
+.k-win.full{border:0;border-radius:0}.k-win.full .d-win-title{display:none}
+.k-video{flex:1;background:radial-gradient(circle at 30% 30%,#3B3466,#14121F);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.6}
+.k-video small{font-size:14px;color:#CFC8E0}
+.k-switch{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:rgba(40,36,60,.88);border-radius:16px;padding:12px 18px 18px;z-index:70}
+.k-switch-cap{color:#fff;font-size:13px;text-align:center;margin-bottom:10px}
+.k-switch-row{display:flex;gap:14px}
+.k-sw{width:130px;height:92px;background:#fff;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;outline:4px solid transparent;cursor:pointer;text-align:center;padding:4px}
+.k-sw b{font-size:30px;font-weight:normal}.k-sw.on{outline-color:#FFD166}
+.k-snip{position:absolute;inset:0;background:rgba(30,27,46,.38);z-index:70;cursor:crosshair;touch-action:none}
+.k-snipbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;border-radius:10px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.k-sniprect{position:absolute;display:none;border:2px solid #fff;background:rgba(255,255,255,.22);box-shadow:0 0 0 1px #5A8CF0}
+.k-snipa{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%}
+.k-snipa.hint-glow{background:rgba(255,140,120,.5)}
+.k-toast{position:absolute;left:12px;bottom:52px;background:#3D3A4F;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:65;max-width:420px}
+.k-err{display:flex;gap:16px;padding:20px;align-items:center;font-size:14px;line-height:1.6}
+.k-err>b{font-size:42px;font-weight:normal}.k-err-h{font-size:16px}.k-err code{background:#F3F0FA;padding:0 5px;border-radius:4px}
+.k-board{padding:4px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.k-board-h{font-size:15px}.k-board-h small{color:var(--ink2)}
+.k-board-box{flex:1;min-height:90px;border:2px dashed #CFC8E0;border-radius:8px;padding:10px;font-size:14px;color:#A9A1C2;cursor:text}
+.k-board-box.on{border:2px solid #5A8CF0;color:var(--ink)}
+.k-caret{display:inline-block;width:2px;height:18px;background:var(--ink);animation:blink 1s steps(1) infinite;vertical-align:middle}
+@keyframes blink{50%{opacity:0}}
+.k-shot{display:inline-block;background:#F3F0FA;border:1px solid #DCD3F5;border-radius:6px;padding:18px 22px;font-size:15px;color:var(--ink)}
+.k-shot.ok{background:#FFF1EE;border-color:#F4B9AE}
+.k-board .k-btn{align-self:flex-end}
+.hint-glow.k-sw,.hint-glow.k-board-box,.hint-glow.tk{outline:3px solid var(--coral);outline-offset:2px}

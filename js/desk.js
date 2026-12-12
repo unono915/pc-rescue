@@ -7,15 +7,29 @@
    W5 인터넷에서 받은 파일은 보통 '다운로드' 폴더로 간다.
    W6 저장 창에서 저장 위치(폴더)와 파일 이름을 확인하고 저장한다. 처음 저장할 때는 '저장'도 저장 창을 연다.
    W7 지운 파일은 휴지통에 남는다. 복원하면 원래 자리로 간다. 휴지통을 비우면 되살릴 수 없다.
+   단축키 도장 (K1~K7): 아래 화면 키보드의 Ctrl·Alt·Shift·Win 은 한 번 누르면 켜진 채로 있다가 다음 키와 함께 눌린다.
+   진짜 키보드의 Ctrl 조합도 받는다. Alt+Tab·Win 조합은 진짜 컴퓨터가 먼저 가져가므로 화면 키보드로 연습한다.
    시범(수리 맡기기)이 가짜 마우스 신호로도 움직일 수 있게, 모든 입력은 pointerdown·pointermove·pointerup·contextmenu 로만 받는다. */
 (function () {
   'use strict';
   const T = window.TRAIN;
-  const { div, DBL_MS, W, H } = T.h;
+  const { div, DBL_MS, W, H, L } = T.h;
   const TB = 42, WH = H - TB;        // 작업 표시줄 높이, 창이 쓸 수 있는 높이
+  const KBH = 152, KU = 34;          // 단축키 도장: 화면 키보드 칸 높이, 키 한 칸 크기
+  const KROWS = [
+    [['Tab', 'Tab', 1.5], ...'QWERTYUIOP'.split('').map(L), ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5]],
+    [['CapsLock', 'Caps Lock', 1.8], ...'ASDFGHJKL'.split('').map(L), ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter ↵', 2.2]],
+    [['ShiftLeft', 'Shift', 2.4], ...'ZXCVBNM'.split('').map(L), ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 2.6]],
+    [['ControlLeft', 'Ctrl', 1.5], ['MetaLeft', '⊞ Win', 1.3], ['AltLeft', 'Alt', 1.3], ['Lang2', '한자', 1.1], ['Space', 'Space', 5.9], ['Lang1', '한/영', 1.3], ['ControlRight', 'Ctrl', 2.6]]
+  ];
+  const MOD = { ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt', ShiftLeft: 'shift', ShiftRight: 'shift', MetaLeft: 'win', MetaRight: 'win' };
+  const MODKEY = { ctrl: 'ControlLeft', alt: 'AltLeft', shift: 'ShiftLeft', win: 'MetaLeft' };
+  const keyName = (c) => c.startsWith('Key') ? c.slice(3) : ({ Escape: 'Esc' })[c] || c;
+  const toks = (s) => String(s || '').match(/\s+|\S+/g) || [];
+  const edges = (t) => { let a = t.findIndex(x => /\S/.test(x)), b = t.length - 1; while (b > 0 && !/\S/.test(t[b])) b--; return [a, b]; };
   const FOLDER = { desktop: ['🖥️', '바탕화면'], docs: ['📄', '문서'], down: ['⬇️', '다운로드'], pics: ['🖼️', '사진'], usb: ['💾', 'USB (E:)'], trash: ['🗑️', '휴지통'] };
   const SIDE = ['desktop', 'docs', 'down', 'pics', 'usb'];
-  const APP = { explorer: ['📁', '파일 탐색기'], browser: ['🧭', '브라우저'], note: ['📝', '메모장'] };
+  const APP = { explorer: ['📁', '파일 탐색기'], browser: ['🧭', '브라우저'], note: ['📝', '메모장'], err: ['⚠️', '학습앱'] };
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ficon = (n) => /\.hwp$/.test(n) ? '<i class="ic-file hwp">HWP</i>' : /\.png$/.test(n) ? '<i class="ic-file png">PNG</i>' : '<i class="ic-file">TXT</i>';
 
@@ -23,9 +37,11 @@
   function makeOS(api, spec) {
     const fs = Object.assign({ desktop: [], docs: [], down: [], pics: [], usb: [], trash: [] }, JSON.parse(JSON.stringify(spec.files || {})));
     const wins = {}, closed = {};
-    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null;
+    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null;
     const root = div('d-desk k-desk', null, api.screen);
-    const os = { fs, wins, api, root, dlg: null, flags: {} };
+    const wh = WH - (spec.kb ? KBH : 0), rootH = H - (spec.kb ? KBH : 0);
+    if (spec.kb) root.style.bottom = KBH + 'px';
+    const os = { fs, wins, api, root, dlg: null, flags: {}, mods: { ctrl: false, alt: false, shift: false, win: false }, fsel: new Set(), clip: null, switcher: null, snip: null, toastMsg: null };
     const on = (ev, arg) => { if (spec.on) spec.on(ev, arg, os); };
 
     const top = () => { for (let i = order.length - 1; i >= 0; i--) if (!wins[order[i]].min) return order[i]; return null; };
@@ -65,23 +81,24 @@
     function openMenu(x, y, items) {
       closeMenu();
       menu = div('d-menu k-menu', items.map(([k, t]) => k === '-' ? '<hr>' : `<div data-k="menu-${k}" data-m="${k}">${t}</div>`).join(''), root);
-      menu.style.left = Math.min(x, W - 200) + 'px'; menu.style.top = Math.min(y, WH - items.length * 36) + 'px';
+      menu.style.left = Math.min(x, W - 200) + 'px'; menu.style.top = Math.min(y, wh - items.length * 36) + 'px';
       return menu;
     }
     const localXY = (e) => { const r = api.screen.getBoundingClientRect(), sc = scale(); return [(e.clientX - r.left) / sc - 14, (e.clientY - r.top) / sc - 14]; };
 
     // 끌기: 제목 표시줄을 잡고 움직인다 (W4)
     root.addEventListener('pointermove', (e) => {
+      if (selDrag) { selMove(e); return; }
       if (!drag) return;
       const w = wins[drag.id]; if (!w) return;
       const sc = scale();
       w.x = Math.max(-(w.w - 90), Math.min(W - 90, drag.x + (e.clientX - drag.sx) / sc));
-      w.y = Math.max(0, Math.min(WH - 34, drag.y + (e.clientY - drag.sy) / sc));
+      w.y = Math.max(0, Math.min(wh - 34, drag.y + (e.clientY - drag.sy) / sc));
       const el = root.querySelector(`[data-k="win-${drag.id}"]`); // 앞으로 가져오며 다시 그려졌을 수 있다
       if (el) { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; }
       drag.moved = true;
     });
-    root.addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); } });
+    root.addEventListener('pointerup', () => { if (selDrag) { const d = selDrag; selDrag = null; on('select', d); after(); return; } if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); } });
     root.addEventListener('pointerdown', (e) => {
       if (menu && !e.target.closest('.k-menu')) closeMenu();
       if (e.button === 0 && e.target === root) { sel = null; root.querySelectorAll('.d-icon.sel').forEach(n => n.classList.remove('sel')); }
@@ -109,14 +126,21 @@
         const el = div('d-win k-win' + (top() === id ? ' on' : '') + (w.max ? ' max' : ''), null, root);
         el.dataset.k = 'win-' + id;
         if (w.min) el.style.display = 'none';
-        if (w.max) { el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = WH + 'px'; }
+        if (w.full) { el.classList.add('full'); el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = rootH + 'px'; }
+        else if (w.max) { el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = wh + 'px'; }
         else { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
         el.style.zIndex = 10 + zi;
-        const title = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? `${w.file || '제목 없음'} - 메모장` : (w.title || '브라우저');
+        const title = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? `${w.dirty ? '*' : ''}${w.file || '제목 없음'} - 메모장` : (w.title || '브라우저');
         el.innerHTML = `<div class="d-win-title" data-k="title-${id}"><span>${(id === 'explorer' ? FOLDER[w.folder][0] : APP[id][0])} ${esc(title)}</span>
           <span class="d-win-btns"><b data-w="min" data-k="btn-min-${id}" title="최소화">—</b><b data-w="max" data-k="btn-max-${id}" title="${w.max ? '이전 크기로' : '최대화'}">${w.max ? '❐' : '▢'}</b><b data-w="close" class="x" data-k="btn-close-${id}" title="닫기">✕</b></span></div>
           <div class="k-body">${body(w)}</div>`;
-        el.addEventListener('pointerdown', (e) => { if (e.button === 0 && top() !== id && !e.target.closest('[data-w]')) { focus(id); on('front', id); after(); } });
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || e.target.closest('[data-w]')) return;
+          let ch = false;
+          if (w.sel && !e.target.closest('.tk')) { w.sel = null; ch = true; }
+          if (top() !== id) { focus(id); on('front', id); ch = true; }
+          if (ch) after();
+        });
         const tt = el.querySelector('.d-win-title');
         tt.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('[data-w]')) return;
@@ -127,7 +151,11 @@
       });
       // 저장 창 (W6)
       if (os.dlg) drawDialog();
-      // 작업 표시줄
+      if (os.switcher) drawSwitcher();
+      if (os.snip) drawSnip();
+      if (os.toastMsg) div('k-toast', os.toastMsg, root);
+      // 작업 표시줄 (전체 화면 창이 맨 앞이면 숨는다)
+      if (top() && wins[top()].full) return;
       const tb = div('d-taskbar k-taskbar', `<span class="d-start" data-k="start"><i></i>시작</span>
         <span class="k-apps">${(spec.pinned || ['explorer', 'browser', 'note']).map(id => `<b class="k-app${wins[id] ? ' run' : ''}${top() === id ? ' on' : ''}" data-k="tb-${id}" title="${APP[id][1]}">${APP[id][0]}<small>${APP[id][1]}</small></b>`).join('')}</span>
         <span class="d-clock">🔊 3:20</span>`, root);
@@ -137,30 +165,46 @@
 
     function body(w) {
       if (w.id === 'note') {
-        return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit">편집</span><span data-mb="view">보기</span></div><div class="k-text">${esc(w.text || '')}</div>`;
+        return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit">편집</span><span data-mb="view">보기</span></div>${selBlock(w, 'note', w.text, 'k-text')}`;
       }
       if (w.id === 'browser') {
-        return `<div class="k-addr">🔒 ${esc(w.url || '')}</div><div class="k-page">${w.page || ''}</div>${w.dl ? `<div class="k-dlbar">⬇️ <b>${esc(w.dl)}</b> 다운로드 완료</div>` : ''}`;
+        if (w.video) return `<div class="k-video">${w.video}</div>`;
+        const board = w.board ? `<div class="k-board"><div class="k-board-h">✏️ 질문 올리기 <small>— 선생님께</small></div>
+          <div class="k-board-box${w.boardFocus ? ' on' : ''}" data-k="board-box">${w.boardImg ? `<span class="k-shot${w.boardImg.ok ? ' ok' : ''}">${w.boardImg.ok ? '⚠️ 오류 창 사진' : '🖼️ 다른 곳을 찍은 사진'}</span>` : (w.boardFocus ? '<i class="k-caret"></i>' : '여기를 누르고 붙여 넣어요')}</div>
+          <b class="k-btn main" data-k="board-send">올리기</b></div>` : '';
+        return `<div class="k-addr">🔒 ${esc(w.url || '')}</div><div class="k-page">${w.page || ''}${w.quote != null ? selBlock(w, 'quote', w.quote, 'k-quote') : ''}</div>${board}${w.dl ? `<div class="k-dlbar">⬇️ <b>${esc(w.dl)}</b> 다운로드 완료</div>` : ''}`;
       }
+      if (w.id === 'err') return `<div class="k-err"><b>⚠️</b><div><b class="k-err-h">학습앱이 응답하지 않습니다</b><br>오류 코드: <code>LX-404</code><br><small>문제가 계속되면 선생님께 알려 주세요.</small></div></div>`;
       const f = w.folder, list = f === 'trash' ? fs.trash : fs[f].map(name => ({ name }));
       return `<div class="k-exp"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${f === s ? ' on' : ''}" data-k="side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}
           <div class="k-side-i${f === 'trash' ? ' on' : ''}" data-k="side-trash" data-f="trash">${FOLDER.trash[0]} ${FOLDER.trash[1]}</div></div>
         <div class="k-main"><div class="k-path">${FOLDER[f][0]} ${FOLDER[f][1]}${f === 'trash' && fs.trash.length ? '<b class="k-tbtn" data-k="trash-empty">휴지통 비우기</b>' : ''}</div>
-          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${sel === 'file-' + x.name ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
+          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
     }
 
     function wire(el, w) {
+      el.querySelectorAll('.k-sel .tk').forEach(t => t.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        const key = t.parentNode.dataset.sel, i = +t.dataset.i;
+        w.sel = { key, a: i, b: i }; selDrag = { id: w.id, key };
+        t.parentNode.querySelectorAll('.tk.on').forEach(x => x.classList.remove('on')); t.classList.add('on');
+      }));
+      if (w.id === 'browser' && w.board) {
+        el.querySelector('[data-k=board-box]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; w.boardFocus = true; focus('browser'); on('boardFocus'); after(); });
+        el.querySelector('[data-k=board-send]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); on('send', w.boardImg); after(); });
+      }
       if (w.id === 'note') {
         el.querySelectorAll('[data-mb]').forEach(m => m.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
           e.stopPropagation();
+          if (spec.kb && m.dataset.mb === 'edit') { api.tip('이번엔 메뉴 대신 단축키로 해 봐요! 아래 화면 키보드를 써도 돼요.'); return; }
           if (m.dataset.mb !== 'file') { api.tip('저장은 ‘파일’ 메뉴에 있어요.'); return; }
           const r = m.getBoundingClientRect(), [x, y] = localXY({ clientX: r.left, clientY: r.bottom });
           const mm = openMenu(x, y, [['new', '새로 만들기'], ['openf', '열기…'], ['save', '저장'], ['saveas', '다른 이름으로 저장…'], ['-'], ['quit', '끝내기']]);
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
-            if (k === 'save' && w.file) { on('saved', { folder: w.saved, name: w.file }); after(); }
+            if (k === 'save' && w.file) { w.dirty = false; on('saved', { folder: w.saved, name: w.file }); after(); }
             else if (k === 'save' || k === 'saveas') { os.dlg = { folder: spec.saveDefault || 'docs', name: w.file || spec.saveName || '제목 없음.txt' }; on('dialog'); after(); }
             else api.tip('그 메뉴가 아니에요. ‘저장’이나 ‘다른 이름으로 저장’을 찾아봐요.');
           }));
@@ -168,19 +212,19 @@
         return;
       }
       if (w.id !== 'explorer') return;
-      el.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); w.folder = s.dataset.f; sel = null; focus('explorer'); on('folder', w.folder); after(); }));
+      el.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); w.folder = s.dataset.f; os.fsel.clear(); focus('explorer'); on('folder', w.folder); after(); }));
       const empty = el.querySelector('[data-k=trash-empty]');
       if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); on('emptyTrash'); if (!os.stopped) { fs.trash = []; after(); } });
       el.querySelectorAll('.k-file').forEach(n => {
         const name = n.dataset.n, inTrash = w.folder === 'trash';
         n.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
-          tapTwice('file-' + name, () => { sel = 'file-' + name; el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel'); },
+          tapTwice('file-' + name, () => { os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel'); },
             () => { if (inTrash) api.tip('휴지통 안의 파일은 바로 열 수 없어요. 오른쪽 클릭해 봐요.'); else { on('openFile', { name, folder: w.folder }); after(); } });
         });
         n.addEventListener('contextmenu', (e) => {
           e.preventDefault();
-          sel = 'file-' + name; el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel');
+          os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel');
           const [x, y] = localXY(e);
           const mm = openMenu(x, y, inTrash ? [['restore', '복원'], ['-'], ['purge', '영구 삭제']] : [['openf', '열기'], ['-'], ['del', '삭제'], ['rename', '이름 바꾸기']]);
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
@@ -219,9 +263,201 @@
       });
     }
 
+    /* ---------- 글자 고르기 (끌어서 파랗게) ---------- */
+    function selBlock(w, key, text, cls) {
+      const t = toks(text), s = w.sel && w.sel.key === key ? [Math.min(w.sel.a, w.sel.b), Math.max(w.sel.a, w.sel.b)] : null, [fa, fb] = edges(t);
+      return `<div class="${cls} k-sel" data-sel="${key}">${t.map((x, i) => `<span class="tk${s && i >= s[0] && i <= s[1] ? ' on' : ''}" data-i="${i}"${i === fa ? ` data-k="${key}-first"` : i === fb ? ` data-k="${key}-last"` : ''}>${esc(x)}</span>`).join('')}</div>`;
+    }
+    function selMove(e) {
+      const w = wins[selDrag.id]; if (!w || !w.sel) return;
+      const blk = root.querySelector(`[data-k="win-${selDrag.id}"] [data-sel="${selDrag.key}"]`); if (!blk) return;
+      let best = null, bd = 1e9;
+      blk.querySelectorAll('.tk').forEach(sp => {
+        const r = sp.getBoundingClientRect(); if (!r.width) return;
+        const dx = e.clientX < r.left ? r.left - e.clientX : e.clientX > r.right ? e.clientX - r.right : 0;
+        const dy = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0;
+        const d = dy * 1000 + dx; if (d < bd) { bd = d; best = +sp.dataset.i; }
+      });
+      if (best == null) return;
+      w.sel.b = best;
+      const lo = Math.min(w.sel.a, w.sel.b), hi = Math.max(w.sel.a, w.sel.b);
+      blk.querySelectorAll('.tk').forEach(sp => sp.classList.toggle('on', +sp.dataset.i >= lo && +sp.dataset.i <= hi));
+    }
+    const textOf = (w, key) => key === 'note' ? w.text : w.quote;
+    const selText = (w) => { if (!w.sel) return ''; const t = toks(textOf(w, w.sel.key)); return t.slice(Math.min(w.sel.a, w.sel.b), Math.max(w.sel.a, w.sel.b) + 1).join(''); };
+    os.selText = selText;
+    os.fullSel = (w, key) => { if (!w || !w.sel || w.sel.key !== key) return false; const [fa, fb] = edges(toks(textOf(w, key))); return Math.min(w.sel.a, w.sel.b) <= fa && Math.max(w.sel.a, w.sel.b) >= fb; };
+    function setNote(w, text) { (w.undo = w.undo || []).push(w.text); w.text = text; w.sel = null; w.dirty = true; }
+    function toast(msg) { os.toastMsg = msg; api.after(1900, () => { if (os.toastMsg === msg) { os.toastMsg = null; render(); } }); }
+    os.toast = toast;
+
+    /* ---------- 단축키 ---------- */
+    function shortcut(name) {
+      const t = top(), w = t && wins[t];
+      if (name === 'Ctrl+C' || name === 'Ctrl+X') {
+        const cut = name === 'Ctrl+X';
+        if (t === 'explorer') {
+          const names = [...os.fsel].filter(n => fs[w.folder].includes(n));
+          if (!names.length) { api.tip('먼저 파일을 골라요. 모두 고르려면 Ctrl + A!'); return; }
+          os.clip = { type: 'files', names, from: w.folder, cut };
+          toast(`📋 파일 ${names.length}개를 ${cut ? '잘라' : '복사해'} 두었어요 (아직 눈에는 안 보여요)`);
+        } else if (w && w.sel && selText(w).trim()) {
+          os.clip = { type: 'text', text: selText(w).trim() };
+          if (cut && t === 'note') { const tk = toks(w.text), lo = Math.min(w.sel.a, w.sel.b), hi = Math.max(w.sel.a, w.sel.b); setNote(w, tk.slice(0, lo).concat(tk.slice(hi + 1)).join('')); }
+          toast(`📋 글자를 ${cut ? '잘라' : '복사해'} 두었어요 (아직 눈에는 안 보여요)`);
+        } else { api.tip(`${cut ? '잘라 낼' : '복사할'} 것을 먼저 골라요. 글자는 끌어서 파랗게!`); return; }
+        on('copy', { cut, clip: os.clip });
+      } else if (name === 'Ctrl+V') {
+        const c = os.clip;
+        if (!c) { api.tip('복사한 게 없어요. 먼저 Ctrl + C (또는 Ctrl + X)!'); return; }
+        if (c.type === 'files') {
+          if (t !== 'explorer') { api.tip('파일은 파일 탐색기의 폴더 안에 붙여 넣어요.'); return; }
+          if (w.folder === c.from) { api.tip('같은 폴더예요. 옮겨 갈 폴더를 먼저 열어요.'); return; }
+          if (w.folder === 'trash') { api.tip('휴지통에는 붙여 넣지 않아요.'); return; }
+          c.names.forEach(n => { if (!fs[w.folder].includes(n)) fs[w.folder].push(n); });
+          if (c.cut) { fs[c.from] = fs[c.from].filter(n => !c.names.includes(n)); os.clip = null; }
+          os.fsel = new Set(c.names);
+          on('pasteFiles', { to: w.folder, clip: c });
+        } else if (t === 'browser' && w.board) {
+          if (!w.boardFocus) { api.tip('붙여 넣을 칸을 먼저 눌러요.'); return; }
+          if (c.type !== 'image') { api.tip('여기엔 화면 사진을 붙여 넣어요.'); return; }
+          w.boardImg = c; on('pasteImg', c);
+        } else if (t === 'note') {
+          if (c.type !== 'text') { api.tip('메모장에는 사진을 붙일 수 없어요. 게시판 글쓰기 칸에 붙여요.'); return; }
+          const tk = toks(w.text);
+          if (w.sel && w.sel.key === 'note') { const lo = Math.min(w.sel.a, w.sel.b), hi = Math.max(w.sel.a, w.sel.b); setNote(w, tk.slice(0, lo).join('') + c.text + tk.slice(hi + 1).join('')); }
+          else setNote(w, (w.text || '') + c.text);
+          on('paste', { into: 'note', clip: c });
+        } else { api.tip('여기에는 붙여 넣을 수 없어요. 붙여 넣을 창을 먼저 눌러요.'); return; }
+      } else if (name === 'Ctrl+Z') {
+        if (t === 'note' && w.undo && w.undo.length) { w.text = w.undo.pop(); w.sel = null; w.dirty = true; on('undo', w.undo.length); }
+        else { api.tip('되돌릴 게 없어요.'); return; }
+      } else if (name === 'Ctrl+A') {
+        if (t === 'explorer' && w.folder !== 'trash') { os.fsel = new Set(fs[w.folder]); on('selectAll', 'files'); }
+        else if (t === 'note') { const n = toks(w.text).length; if (n) w.sel = { key: 'note', a: 0, b: n - 1 }; on('selectAll', 'note'); }
+        else if (t === 'browser' && w.quote != null) { w.sel = { key: 'quote', a: 0, b: toks(w.quote).length - 1 }; on('selectAll', 'quote'); }
+        else { api.tip('여기서는 모두 고를 게 없어요.'); return; }
+      } else if (name === 'Ctrl+S') {
+        if (t !== 'note') { api.tip('저장할 글이 있는 창(메모장)을 먼저 눌러요.'); return; }
+        if (w.file && w.saved) { w.dirty = false; toast('💾 저장했어요!'); on('saved', { folder: w.saved, name: w.file, key: true }); }
+        else { os.dlg = { folder: spec.saveDefault || 'docs', name: spec.saveName || '제목 없음.txt' }; on('dialog'); }
+      } else if (name === 'Win+D') {
+        const vis = order.filter(id => !wins[id].min);
+        if (vis.length) { os.peek = vis; vis.forEach(id => { wins[id].min = true; }); on('showDesktop'); }
+        else if (os.peek) { os.peek.forEach(id => { if (wins[id]) wins[id].min = false; }); os.peek = null; on('restoreAll'); }
+      } else if (name === 'Win+Shift+S') {
+        os.snip = { a: null, b: null }; on('snipStart');
+      } else if (name === 'Esc') {
+        if (os.snip) { os.snip = null; api.tip('화면 캡처를 그만뒀어요.'); }
+        else if (os.switcher) { os.switcher = null; os.mods.alt = false; paintMods(); }
+      } else if (name === 'Backspace' || name === 'Delete') {
+        if (t === 'note' && w.sel) { const tk = toks(w.text), lo = Math.min(w.sel.a, w.sel.b), hi = Math.max(w.sel.a, w.sel.b); setNote(w, tk.slice(0, lo).concat(tk.slice(hi + 1)).join('')); on('delete', 'text'); }
+      } else if (/^[A-Z]$/.test(name) || name === 'Tab') {
+        api.tip(`${name} 키만 누르면 단축키가 아니에요. Ctrl(또는 Alt·Win)을 먼저 누른 채로 눌러요.`);
+        on('plainKey', name);
+      } else if (name.includes('+')) api.tip(`${name.replace(/\+/g, ' + ')} 은(는) 이번 출동에서 쓰지 않아요.`);
+    }
+
+    /* Alt + Tab: Alt 를 누른 채 Tab 을 누를 때마다 다음 창, Alt 를 놓으면 그 창으로 */
+    function altTab() {
+      if (!os.switcher) {
+        const list = order.slice().reverse();
+        if (list.length < 2) { api.tip('바꿀 창이 하나뿐이에요.'); return; }
+        os.switcher = { list, i: 1 };
+      } else os.switcher.i = (os.switcher.i + 1) % os.switcher.list.length;
+      on('switching', os.switcher.list[os.switcher.i]);
+    }
+    function pickSwitch(id) {
+      const sw = os.switcher; if (!sw) return;
+      const pick = id || sw.list[sw.i];
+      os.switcher = null; os.mods.alt = false; paintMods();
+      if (wins[pick]) { wins[pick].min = false; focus(pick); }
+      on('switch', pick); after();
+    }
+    function drawSwitcher() {
+      const sw = os.switcher;
+      const box = div('k-switch', `<div class="k-switch-cap">Alt 를 누른 채 Tab 으로 고르고, Alt 를 놓으면 그 창으로!</div><div class="k-switch-row">${sw.list.map((id, i) => {
+        const w = wins[id], nm = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? (w.file || '메모장') : (w.title || APP[id][1]);
+        return `<div class="k-sw${i === sw.i ? ' on' : ''}" data-k="sw-${id}" data-id="${id}"><b>${APP[id][0]}</b><span>${esc(nm)}</span></div>`; }).join('')}</div>`, root);
+      box.querySelectorAll('[data-id]').forEach(c => c.addEventListener('pointerdown', (e) => { if (e.button === 0) { e.stopPropagation(); pickSwitch(c.dataset.id); } }));
+    }
+
+    /* Win + Shift + S: 화면을 끌어서 네모로 찍는다 */
+    function drawSnip() {
+      const ov = div('k-snip', '<div class="k-snipbar">✂️ 찍을 곳을 <b>끌어서</b> 네모로 골라요</div><div class="k-sniprect"></div>', root);
+      const e = wins.err;
+      if (e && !e.min) {
+        div('k-snipa', '', ov).dataset.k = 'snip-a'; div('k-snipa', '', ov).dataset.k = 'snip-b';
+        const [a, b] = ov.querySelectorAll('.k-snipa');
+        a.style.left = (e.x - 10) + 'px'; a.style.top = (e.y - 10) + 'px'; b.style.left = (e.x + e.w + 10) + 'px'; b.style.top = (e.y + e.h + 10) + 'px';
+      }
+      const rect = ov.querySelector('.k-sniprect');
+      const pt = (ev) => localXY(ev);
+      const box = () => { const [x1, y1] = os.snip.a, [x2, y2] = os.snip.b; return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }; };
+      ov.addEventListener('pointerdown', (ev) => { if (ev.button !== 0) return; ev.stopPropagation(); os.snip.a = os.snip.b = pt(ev); });
+      ov.addEventListener('pointermove', (ev) => {
+        if (!os.snip || !os.snip.a) return; ev.stopPropagation();
+        os.snip.b = pt(ev); const r = box();
+        Object.assign(rect.style, { display: 'block', left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      });
+      ov.addEventListener('pointerup', (ev) => {
+        if (!os.snip || !os.snip.a) return; ev.stopPropagation();
+        os.snip.b = pt(ev); const r = box(); os.snip = null;
+        if (r.w < 30 || r.h < 30) { api.tip('너무 작게 찍혔어요. 다시 Win + Shift + S 하고 넓게 끌어요.'); after(); return; }
+        let ok = false;
+        if (e && !e.min) { const ix = Math.max(0, Math.min(r.x + r.w, e.x + e.w) - Math.max(r.x, e.x)), iy = Math.max(0, Math.min(r.y + r.h, e.y + e.h) - Math.max(r.y, e.y)); ok = ix * iy >= e.w * e.h * 0.7; }
+        os.clip = { type: 'image', ok };
+        toast('✂️ 찍었어요! 붙여 넣으면(Ctrl + V) 사진이 나와요');
+        on('snipped', ok); after();
+      });
+    }
+
+    /* ---------- 화면 키보드 ---------- */
+    let kb = null, lastReal = 0;
+    function paintMods() { if (!kb) return; Object.keys(MOD).forEach(c => { if (kb[c]) kb[c].classList.toggle('on', !!os.mods[MOD[c]]); }); }
+    function showNow(txt) { const n = api.screen.querySelector('[data-k=kb-now]'); if (n) n.innerHTML = txt; }
+    const modsNow = () => { const m = os.mods, l = [m.ctrl && 'Ctrl', m.win && 'Win', m.alt && 'Alt', m.shift && 'Shift'].filter(Boolean); return l.length ? `<b>${l.join(' + ')}</b> + <span class="k-q">?</span>` : '화면 키보드'; };
+    function press(code, ev) {
+      if (os.stopped) return;
+      const m = MOD[code];
+      if (m) {
+        if (ev) { if ((m === 'alt' || m === 'win') && performance.now() - lastReal > 4000) { lastReal = performance.now(); api.tip('진짜 키보드의 Alt·Win 조합은 진짜 컴퓨터가 먼저 가져가요(진짜 창이 바뀌어요!). 이번엔 아래 화면 키보드를 눌러요.'); } return; }
+        os.mods[m] = !os.mods[m];
+        if (m === 'alt' && !os.mods.alt && os.switcher) { pickSwitch(); showNow(modsNow()); return; }
+        paintMods(); showNow(modsNow()); api.touch(); on('mod', m); api.refreshHint(); return;
+      }
+      const k = { ctrl: os.mods.ctrl || !!(ev && ev.ctrlKey), alt: os.mods.alt || !!(ev && ev.altKey), shift: os.mods.shift || !!(ev && ev.shiftKey), win: os.mods.win || !!(ev && ev.metaKey) };
+      if (ev && (k.ctrl || k.alt || k.win)) ev.preventDefault();
+      const name = [k.ctrl && 'Ctrl', k.win && 'Win', k.alt && 'Alt', k.shift && 'Shift', keyName(code)].filter(Boolean).join('+');
+      if (ev && !k.ctrl && !k.alt && !k.win && !/^Key[A-Z]$|^Tab$|^Escape$|^Backspace$|^Delete$/.test(code)) return;
+      api.touch();
+      showNow(`<b>${name.replace(/\+/g, ' + ')}</b>`);
+      if (k.alt && code === 'Tab') { altTab(); after(); return; }
+      os.mods.ctrl = os.mods.shift = os.mods.win = false; if (!os.switcher) os.mods.alt = false; paintMods();
+      shortcut(name);
+      on('key', name);
+      after();
+    }
+    os.press = press;
+    function buildKeys() {
+      const pan = div('k-kbpanel', `<div class="k-kbinfo"><div class="k-kbnow" data-k="kb-now">화면 키보드</div>
+        <div class="k-kbtip">Ctrl·Alt·Shift·Win 은 한 번 누르면 <b class="k-on">켜진 채</b> 기다려요. 그다음 글자 키를 눌러요.<br>진짜 키보드로는 Ctrl 을 <b>누른 채</b> 글자 키!</div></div>`, api.screen);
+      kb = api.keyboard(pan, KU, W - 15 * KU - 12, 8, KROWS);
+      Object.keys(kb).forEach(c => {
+        kb[c].dataset.k = 'key-' + c;
+        kb[c].addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); kb[c].classList.add('press'); setTimeout(() => kb[c].classList.remove('press'), 200); press(c, null); });
+      });
+      api.onKey((e) => {
+        if (e.repeat || (e.target && e.target.tagName === 'INPUT')) return;
+        const code = e.code || (/^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : ['Tab', 'Escape', 'Backspace', 'Delete'].includes(e.key) ? e.key : '');
+        if (code) press(code, e);
+      });
+    }
+
     if (spec.setup) spec.setup(os);
     api.goal(spec.goal(os));
-    api.setHint(() => { const k = spec.hint && spec.hint(os); return k ? root.querySelector(`[data-k="${k}"]`) : null; });
+    api.setHint(() => { const k = spec.hint && spec.hint(os); return k ? [].concat(k).map(x => api.screen.querySelector(`[data-k="${x}"]`)) : null; });
+    if (spec.kb) buildKeys();
     render();
     return os;
   }
@@ -325,6 +561,140 @@
     on(ev, a, os) {
       if (ev === 'restoreFile') { if (a.name === '수학 숙제.hwp') os.flags.back = true; else os.api.tip('그건 다른 파일이에요. 수학 숙제를 복원해요.'); }
       if (ev === 'emptyTrash' || (ev === 'purge' && a === '수학 숙제.hwp')) { os.stopped = true; os.api.fail('휴지통을 비워서 수학 숙제가 영영 사라졌어요… 휴지통 안 파일은 오른쪽 클릭 → 복원!'); }
+    }
+  });
+  /* ================= 단축키 도장 (K1~K7) ================= */
+  const keyDrill = (spec) => deskDrill(Object.assign({ kb: true }, spec));
+  // 다음에 눌러야 할 키: 아직 안 켠 Ctrl·Alt·Win·Shift 먼저, 그다음 글자 키
+  const need = (os, mods, key) => { for (const m of mods) if (!os.mods[m]) return 'key-' + MODKEY[m]; return 'key-' + key; };
+  const QUOTE = '“가장 중요한 것은 눈에 보이지 않아.”';
+
+  // 1. 복사·붙여넣기 Ctrl+C, Ctrl+V
+  D.kbCopy = keyDrill({
+    setup(os) {
+      os.open('note', NOTE('독서 감상문.txt', '인상 깊은 문장: ', { x: 456, y: 34, w: 372, h: 270 }));
+      os.open('browser', { title: '꿈터 도서관', url: 'library.hana.kr/book/12', page: '<h4>📖 어린 왕자 — 오늘의 문장</h4>', quote: QUOTE, x: 14, y: 14, w: 430, h: 250 });
+    },
+    goal: (os) => stepLine(os.flags.copied, '1️⃣', '문장을 <b>끌어서</b> 고르고 <b>Ctrl + C</b> (복사)') + '<br>' + stepLine(false, '2️⃣', '메모장을 누르고 <b>Ctrl + V</b> (붙여넣기)'),
+    done: (os) => os.wins.note && os.wins.note.text.includes(QUOTE),
+    okMsg: '한 글자도 안 틀리고 옮겨졌어요!',
+    hint(os) {
+      const b = os.wins.browser;
+      if (!os.flags.copied) return os.fullSel(b, 'quote') && os.top() === 'browser' ? need(os, ['ctrl'], 'KeyC') : ['quote-first', 'quote-last'];
+      return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyV');
+    },
+    on(ev, a, os) {
+      if (ev === 'copy') { if (a.clip.text === QUOTE) os.flags.copied = true; else os.api.tip('문장 일부만 복사됐어요. 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!'); }
+      if (ev === 'paste' && !os.wins.note.text.includes(QUOTE)) os.api.tip('일부만 붙었어요. Ctrl + Z 로 되돌리고, 문장 전체를 다시 복사해요.');
+    }
+  });
+
+  // 2. 되돌리기 Ctrl+Z (여러 번)
+  const REPORT = '1. 실험 주제: 소금물은 맹물보다 늦게 얼까?\n2. 준비물: 컵 2개, 소금, 물, 냉동실\n3. 알게 된 점: 소금물이 더 늦게 얼었다.';
+  D.kbUndo = keyDrill({
+    setup(os) { os.open('note', NOTE('과학 보고서.txt', 'ㅋㅋㅋㅋㅋㅋㅋㅋ', { undo: [REPORT, ''], dirty: true, x: 150, y: 24, w: 520, h: 290 })); },
+    goal: (os) => stepLine(os.wins.note.text === REPORT, '1️⃣', '<b>Ctrl + Z</b> 로 지워진 글 되돌리기<div class="tr-sub">한 번에 한 걸음씩 돌아가요</div>'),
+    done: (os) => os.wins.note.text === REPORT,
+    okMsg: '보고서가 그대로 돌아왔어요!',
+    hint: (os) => need(os, ['ctrl'], 'KeyZ'),
+    on(ev, a, os) { if (ev === 'undo' && a > 0) os.api.tip('조금 돌아왔어요! 한 번 더 Ctrl + Z.'); }
+  });
+
+  // 3. 저장 Ctrl+S
+  D.kbSave = keyDrill({
+    setup(os) {
+      os.open('note', NOTE('수행평가 보고서.txt', '우리 동네 문제 해결 보고서\n\n1. 문제: 학교 앞 횡단보도 신호가 너무 짧다.\n2. 조사: 아침 8시에 신호 시간을 재 보았다.\n3. 제안: …', { dirty: true, x: 140, y: 24, w: 540, h: 290 }));
+      os.toastMsg = '🔔 컴퓨터실 수업이 곧 끝나요. 저장하세요!';
+    },
+    goal: (os) => stepLine(!os.wins.note.dirty, '1️⃣', '<b>Ctrl + S</b> 로 바로 저장하기<div class="tr-sub">제목 앞 * 표시 = 아직 저장 안 됨</div>'),
+    done: (os) => !os.wins.note.dirty,
+    okMsg: '저장 끝! 제목 앞 * 가 사라졌어요.',
+    hint: (os) => need(os, ['ctrl'], 'KeyS'),
+    on(ev, a, os) { if (ev === 'saved' && !a.key) os.api.tip('메뉴로도 되지만, 다음엔 Ctrl + S 한 번이면 돼요!'); }
+  });
+
+  // 4. 모두 고르고 잘라 옮기기 Ctrl+A, Ctrl+X, Ctrl+V
+  const PICS = ['체험학습1.png', '체험학습2.png', '체험학습3.png', '체험학습4.png', '체험학습5.png', '체험학습6.png'];
+  D.kbMove = keyDrill({
+    files: { pics: PICS.slice(), docs: ['독서 감상문.txt'] },
+    setup(os) { os.open('explorer', { folder: 'pics', x: 30, y: 10, w: 780, h: 316 }); },
+    goal: (os) => stepLine(os.flags.all, '1️⃣', '사진 폴더에서 <b>Ctrl + A</b> (모두 고르기)') + '<br>' + stepLine(os.flags.cut, '2️⃣', '<b>Ctrl + X</b> (잘라 내기)') + '<br>' + stepLine(false, '3️⃣', '<b>USB</b> 폴더를 열고 <b>Ctrl + V</b>'),
+    done: (os) => PICS.every(n => os.fs.usb.includes(n)) && !PICS.some(n => os.fs.pics.includes(n)),
+    okMsg: '사진 6장이 한 번에 USB로 옮겨졌어요!',
+    hint(os) {
+      const w = os.wins.explorer;
+      if (!os.flags.cut) { if (w.folder !== 'pics') return 'side-pics'; return os.fsel.size === PICS.length ? need(os, ['ctrl'], 'KeyX') : need(os, ['ctrl'], 'KeyA'); }
+      return w.folder !== 'usb' ? 'side-usb' : need(os, ['ctrl'], 'KeyV');
+    },
+    on(ev, a, os) {
+      if (ev === 'selectAll') os.flags.all = true;
+      if (ev === 'copy') { if (a.cut && a.clip.names.length === PICS.length) os.flags.cut = true; else if (!a.cut) os.api.tip('Ctrl + C 는 ‘복사’라 사진 폴더에도 그대로 남아요. 옮기려면 Ctrl + X!'); else os.api.tip(`사진 ${a.clip.names.length}장만 골랐어요. Ctrl + A 로 전부 골라요.`); }
+      if (ev === 'pasteFiles' && !a.clip.cut) os.api.tip('복사본이 생겼어요. 사진 폴더에도 남아 있으니, 옮기려면 잘라 내기(Ctrl + X)를 써요.');
+      if (ev === 'pasteFiles' && a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]} 폴더에 붙었어요! USB 폴더에 붙여야 해요.`);
+    }
+  });
+
+  // 5. 바탕화면 보기 Win+D
+  D.kbDesk = keyDrill({
+    files: { desktop: ['수행평가.hwp', '시간표.png'], docs: ['독서 감상문.txt', '모둠 발표.txt'] },
+    setup(os) {
+      os.open('explorer', { folder: 'docs', x: 10, y: 8, w: 600, h: 300 });
+      os.open('note', NOTE('할 일.txt', '오늘 할 일\n- 수행평가 파일 열기\n- 모둠 발표 자료 보기', { x: 60, y: 20, w: 560, h: 290 }));
+      os.open('browser', { title: '하나중학교 누리집', url: 'school.hana.kr', page: '<h4>🏫 알림장</h4><p>수행평가 파일은 바탕화면에 있어요.</p>', x: 110, y: 30, w: 640, h: 296 });
+    },
+    goal: (os) => stepLine(os.flags.peek, '1️⃣', '<b>Win + D</b> 로 바탕화면 보기') + '<br>' + stepLine(os.flags.opened, '2️⃣', '<b>수행평가</b>를 두 번 딸깍'),
+    done: (os) => os.flags.opened,
+    okMsg: '창을 하나씩 안 줄여도 바탕화면이 나왔어요!',
+    hint: (os) => Object.values(os.wins).some(w => !w.min) ? need(os, ['win'], 'KeyD') : 'icon-수행평가.hwp',
+    on(ev, a, os) {
+      if (ev === 'showDesktop') os.flags.peek = true;
+      if (ev === 'restoreAll') os.api.tip('Win + D 를 한 번 더 누르면 창이 다시 돌아와요. 바탕화면이 보일 때 수행평가를 열어요.');
+      if (ev === 'openFile') { if (a.name === '수행평가.hwp') os.flags.opened = true; else os.api.tip('그건 시간표예요. 수행평가를 찾아요.'); }
+      if (ev === 'min' && !os.flags.peek) os.api.tip('하나씩 줄여도 되지만, Win + D 한 번이면 모두 한꺼번에 내려가요!');
+    }
+  });
+
+  // 6. 창 바꾸기 Alt+Tab
+  D.kbSwitch = keyDrill({
+    setup(os) {
+      os.open('note', NOTE('영어 숙제.txt', 'My Dream\n\nI want to be a ...', { x: 120, y: 24, w: 520, h: 280 }));
+      os.open('explorer', { folder: 'docs', x: 60, y: 14, w: 600, h: 300 });
+      os.open('browser', { title: '우주 다큐 영상', full: true, video: '<div>▶ 우주 다큐멘터리<br><small>전체 화면으로 보는 중 — 화면이 꽉 차서 작업 표시줄이 안 보여요</small></div>' });
+    },
+    goal: (os) => stepLine(!!os.switcher || os.flags.done, '1️⃣', '<b>Alt</b> 를 누른 채 <b>Tab</b> 으로 창 고르기') + '<br>' + stepLine(os.flags.done, '2️⃣', '<b>메모장</b>에서 Alt 를 놓기'),
+    done: (os) => { const ok = os.top() === 'note'; if (ok) os.flags.done = true; return ok; },
+    okMsg: '영어 숙제 창으로 왔어요!',
+    hint(os) {
+      if (!os.switcher) return need(os, ['alt'], 'Tab');
+      return os.switcher.list[os.switcher.i] === 'note' ? 'key-AltLeft' : ['key-Tab', 'sw-note'];
+    },
+    on(ev, a, os) { if (ev === 'switch' && a !== 'note') os.api.tip('다른 창으로 갔어요. 다시 Alt 를 켜고 Tab 을 눌러 메모장을 골라요.'); }
+  });
+
+  // 7. 화면 캡처 Win+Shift+S → Ctrl+V
+  D.kbSnip = keyDrill({
+    setup(os) {
+      os.open('browser', { title: '학급 게시판', url: 'class.hana.kr/2-3/ask', page: '', board: true, x: 420, y: 10, w: 408, h: 318 });
+      os.open('err', { title: '학습앱 - 오류', x: 30, y: 60, w: 360, h: 170 });
+    },
+    goal: (os) => stepLine(os.clip && os.clip.type === 'image' && os.clip.ok || os.flags.pasted, '1️⃣', '<b>Win + Shift + S</b> → 오류 창을 끌어서 찍기') + '<br>' + stepLine(os.flags.pasted, '2️⃣', '글쓰기 칸을 누르고 <b>Ctrl + V</b>') + '<br>' + stepLine(os.flags.sent, '3️⃣', '<b>올리기</b>'),
+    done: (os) => os.flags.sent,
+    okMsg: '선생님께 오류 화면이 전달됐어요!',
+    hint(os) {
+      const b = os.wins.browser;
+      if (os.snip) return ['snip-a', 'snip-b'];
+      if (!(os.clip && os.clip.type === 'image' && os.clip.ok) && !os.flags.pasted) return need(os, ['win', 'shift'], 'KeyS');
+      if (!os.flags.pasted) return b.boardFocus && os.top() === 'browser' ? need(os, ['ctrl'], 'KeyV') : 'board-box';
+      return 'board-send';
+    },
+    on(ev, a, os) {
+      if (ev === 'snipped' && !a) os.api.tip('오류 창이 다 안 찍혔어요. 다시 Win + Shift + S, 오류 창보다 조금 넓게 끌어요.');
+      if (ev === 'pasteImg') { if (a.ok) os.flags.pasted = true; else os.api.tip('다른 곳 사진이 붙었어요. 오류 창을 다시 찍어 붙여요.'); }
+      if (ev === 'send') {
+        if (!a) os.api.tip('아직 사진을 안 붙였어요.');
+        else if (!a.ok) os.api.wrong('오류 창이 아닌 사진을 올리려 했어요. 오류 창을 다시 찍어요.');
+        else os.flags.sent = true;
+      }
     }
   });
 })();

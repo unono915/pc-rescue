@@ -14,7 +14,8 @@
       desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
     { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
       desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원을 마우스로 직접 해요.' },
-    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: false },
+    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: true,
+      desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
     { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
       desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
     { id: 'rush', name: '종합 출동', icon: '🚨', sub: '무한 모드', color: '#FFC9C0', ready: false }
@@ -299,6 +300,65 @@
       }
     ],
 
+    // 단축키 도장: 화면 속 작은 운영체제 + 아래 화면 키보드 (js/desk.js). Alt·Win 조합은 화면 키보드로
+    keys: [
+      {
+        id: 'keys-1', drill: 'kbCopy', desk: true, skill: 'Ctrl+C · Ctrl+V', student: '하람', seat: 4, face: '🧑‍🎓', faceBg: '#FFE3EC',
+        call: '책 문장을 감상문에 그대로 옮겨야 하는데\n한 글자씩 치다가 자꾸 틀려요!', time: 110,
+        hints: [{ text: '옮길 글자를 <b>끌어서 파랗게</b> 고르고 <b>Ctrl + C</b>(복사), 붙일 곳에서 <b>Ctrl + V</b>(붙여넣기)!' },
+                { text: '화면 키보드에서 <b>Ctrl</b>을 누르면 노랗게 켜져요. 그다음 <b>C</b>. 진짜 키보드는 Ctrl을 누른 채 C.' }],
+        learn: '<b>Ctrl + C</b> 복사, <b>Ctrl + V</b> 붙여넣기.<br>먼저 끌어서 <b>고르고</b>(파랗게) → 복사 → 붙일 곳을 누르고 → 붙여넣기!',
+        thanks: '한 글자도 안 틀렸어요! 이제 손 안 아프겠다.'
+      },
+      {
+        id: 'keys-2', drill: 'kbUndo', desk: true, skill: 'Ctrl+Z', student: '윤슬', seat: 7, face: '👧', faceBg: '#DCEBFA',
+        call: '보고서를 쓰다가 뭘 잘못 눌렀더니\n글이 다 사라지고 ㅋㅋㅋ만 남았어요!', time: 90,
+        hints: [{ text: '방금 한 일을 거꾸로 돌리는 단축키가 있어요. <b>Ctrl + Z</b>!' },
+                { text: 'Ctrl + Z 는 <b>한 번에 한 걸음</b>씩 돌아가요. 덜 돌아오면 한 번 더!' }],
+        learn: '<b>Ctrl + Z</b> 되돌리기 — 방금 한 일을 취소해요.<br>여러 번 누르면 더 앞으로 돌아가요.',
+        thanks: '살았다! 처음부터 다시 쓰는 줄 알았어요.'
+      },
+      {
+        id: 'keys-3', drill: 'kbSave', desk: true, skill: 'Ctrl+S', student: '도윤', seat: 2, face: '🧑', faceBg: '#FFF0C2',
+        call: '수업 끝나기 전에 저장하래요!\n저장 메뉴가 어디 있는지 못 찾겠어요.', time: 70,
+        hints: [{ text: '메뉴를 안 찾아도 돼요. 저장 단축키는 <b>Ctrl + S</b> (Save)!' },
+                { text: '제목 앞에 <b>*</b> 가 있으면 아직 저장 안 된 거예요. Ctrl + S 하면 사라져요.' }],
+        learn: '<b>Ctrl + S</b> 저장. 쓰는 중간중간 자주 눌러요!<br>처음 저장할 때는 저장 창이 떠요(위치와 이름 확인).',
+        thanks: '이제 수시로 Ctrl + S 할래요!'
+      },
+      {
+        id: 'keys-4', drill: 'kbMove', desk: true, skill: 'Ctrl+A · X · V', student: '시우', seat: 11, face: '🧒', faceBg: '#E6F5EE',
+        call: '체험학습 사진을 전부 USB로 옮겨야 해요.\n하나씩 끌다가 팔 빠지겠어요!', time: 120,
+        hints: [{ text: '<b>Ctrl + A</b> 는 모두 고르기, <b>Ctrl + X</b> 는 잘라 내기(옮기기), <b>Ctrl + V</b> 는 붙여넣기예요.' },
+                { text: '사진 폴더에서 Ctrl + A → Ctrl + X → 왼쪽 <b>💾 USB</b> 열기 → Ctrl + V.' }],
+        learn: '<b>Ctrl + A</b> 모두 고르기 · <b>Ctrl + X</b> 잘라 내기 · <b>Ctrl + V</b> 붙여넣기.<br>복사(C)는 원래 자리에 남고, 잘라 내기(X)는 옮겨져요.',
+        thanks: '한 번에 다 옮겨졌다! 신기해요.'
+      },
+      {
+        id: 'keys-5', drill: 'kbDesk', desk: true, skill: 'Win+D', student: '예린', seat: 6, face: '👩‍🎓', faceBg: '#ECE6FA',
+        call: '창이 너무 많이 열려서\n바탕화면 파일이 안 보여요!', time: 90,
+        hints: [{ text: '모든 창을 한꺼번에 내려 바탕화면을 보는 단축키가 있어요. <b>Win(⊞) + D</b> (Desktop)!' },
+                { text: '화면 키보드 왼쪽 아래 <b>⊞ Win</b> 을 켜고 <b>D</b>. 그다음 수행평가를 두 번 딸깍!' }],
+        learn: '<b>Win(⊞) + D</b> 바탕화면 보기. 한 번 더 누르면 창이 돌아와요.',
+        thanks: '창을 하나씩 안 닫아도 되네요!'
+      },
+      {
+        id: 'keys-6', drill: 'kbSwitch', desk: true, skill: 'Alt+Tab', student: '준서', seat: 9, face: '🧑‍🎓', faceBg: '#BFE6D6',
+        call: '영상을 전체 화면으로 봤더니 아래 줄이 안 보여요.\n숙제 창으로 어떻게 가요?', time: 100,
+        hints: [{ text: '열린 창 사이를 오가는 단축키: <b>Alt</b> 를 누른 채 <b>Tab</b>!' },
+                { text: '화면 키보드에서 Alt 를 켜고 Tab 을 눌러 <b>메모장</b>까지 고른 뒤, <b>Alt 를 다시 눌러 놓아요</b>.' }],
+        learn: '<b>Alt + Tab</b> 창 바꾸기. Alt 를 누른 채 Tab 을 누를 때마다 다음 창, Alt 를 놓으면 그 창으로!',
+        thanks: '작업 표시줄이 없어도 갈 수 있네요!'
+      },
+      {
+        id: 'keys-7', drill: 'kbSnip', desk: true, skill: 'Win+Shift+S', student: '하윤', seat: 12, face: '👧', faceBg: '#FFD9CF',
+        call: '이상한 오류 창이 떴어요.\n선생님이 화면을 찍어서 게시판에 올려 달래요!', time: 140,
+        hints: [{ text: '화면 일부를 찍는 단축키: <b>Win + Shift + S</b>. 찍은 사진은 <b>Ctrl + V</b> 로 붙여요.' },
+                { text: 'Win, Shift 를 켜고 S → 오류 창보다 조금 넓게 <b>끌어서</b> 찍기 → 글쓰기 칸 누르고 Ctrl + V → 올리기.' }],
+        learn: '<b>Win + Shift + S</b> 화면 캡처 → 끌어서 찍을 곳 고르기 → <b>Ctrl + V</b> 로 붙여넣기.<br>휴대폰으로 화면을 찍지 않아도 돼요!',
+        thanks: '선생님이 바로 보셨대요. 고마워요!'
+      }
+    ],
     // 인터넷 상황실: init.net 이 있으면 인터넷 층이 켜진다 (sim.js N1~N8).
     // 고친 뒤에는 quiz(말 바로잡기)로 끝난다. tellOk: 선생님께 알리는 것이 정답인 출동.
     net: [
@@ -431,6 +491,22 @@
       { el: 'dlg-side-docs', say: '저장 위치가 <b>다운로드</b>예요! 왼쪽에서 <b>📄 문서</b>로 바꿔요.' }, { el: 'dlg-save', say: '위치가 문서인 걸 확인하고 <b>저장</b>!' }, { wait: 600, say: '' }],
     'window-7': [{ el: 'icon-trash', act: 'dbl', say: '지운 파일은 <b>휴지통</b>에 있어요. 두 번 딸깍!' }, { el: 'file-수학 숙제.hwp', act: 'right', say: '수학 숙제를 <b>오른쪽 클릭</b>해요.' },
       { el: 'menu-restore', say: '<b>복원</b>을 눌러요. (비우기는 절대 안 돼요!)' }, { wait: 800, say: '바탕화면으로 돌아왔어요!' }],
+    'keys-1': [{ el: 'quote-first', act: 'drag', to: 'quote-last', say: '문장 처음부터 끝까지 <b>끌어서</b> 파랗게 골라요.' },
+      { el: 'key-ControlLeft', say: '<b>Ctrl</b> 을 켜고(진짜 키보드는 누른 채)…' }, { el: 'key-KeyC', say: '<b>C</b>! 복사했어요. 눈에는 안 보여도 기억해 둬요.' },
+      { el: 'title-note', say: '붙일 곳, <b>메모장</b>을 눌러요.' }, { el: 'key-ControlLeft', say: '다시 <b>Ctrl</b>…' }, { el: 'key-KeyV', say: '<b>V</b>! 붙여넣기.' }, { wait: 800, say: '똑같이 옮겨졌어요!' }],
+    'keys-2': [{ el: 'key-ControlLeft', say: '되돌리기는 <b>Ctrl + Z</b>.' }, { el: 'key-KeyZ', say: '<b>Z</b>! 한 걸음 돌아갔어요.' },
+      { el: 'key-ControlLeft', say: '아직이에요. 한 번 더 <b>Ctrl</b>…' }, { el: 'key-KeyZ', say: '<b>Z</b>! 다 돌아왔어요.' }, { wait: 800, say: '' }],
+    'keys-3': [{ el: 'key-ControlLeft', say: '저장은 <b>Ctrl + S</b>.' }, { el: 'key-KeyS', say: '<b>S</b>! 제목 앞 * 가 사라져요.' }, { wait: 800, say: '' }],
+    'keys-4': [{ el: 'key-ControlLeft', say: '사진 폴더에서 <b>Ctrl + A</b> — 모두 고르기.' }, { el: 'key-KeyA', say: '<b>A</b>! 다 파래졌어요.' },
+      { el: 'key-ControlLeft', say: '<b>Ctrl + X</b> — 잘라 내기(옮길 준비).' }, { el: 'key-KeyX', say: '<b>X</b>!' },
+      { el: 'side-usb', say: '왼쪽에서 <b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> — 붙여넣기.' }, { el: 'key-KeyV', say: '<b>V</b>!' }, { wait: 800, say: '' }],
+    'keys-5': [{ el: 'key-MetaLeft', say: '<b>⊞ Win</b> 키를 켜고…' }, { el: 'key-KeyD', say: '<b>D</b>! 창이 모두 내려가고 바탕화면이 보여요.' },
+      { el: 'icon-수행평가.hwp', act: 'dbl', say: '<b>수행평가</b>를 두 번 딸깍!' }, { wait: 800, say: '' }],
+    'keys-6': [{ el: 'key-AltLeft', say: '<b>Alt</b> 를 켜고(진짜 키보드는 누른 채)…' }, { el: 'key-Tab', say: '<b>Tab</b>! 열린 창 목록이 나와요.' },
+      { el: 'key-Tab', say: '한 번 더 <b>Tab</b> — 메모장으로 이동.' }, { el: 'key-AltLeft', say: '<b>Alt</b> 를 놓으면 그 창으로 가요.' }, { wait: 800, say: '' }],
+    'keys-7': [{ el: 'key-MetaLeft', say: '화면 캡처는 <b>Win + Shift + S</b>.' }, { el: 'key-ShiftLeft', say: '<b>Shift</b> 도 켜고' }, { el: 'key-KeyS', say: '<b>S</b>! 화면이 어두워지면 찍을 준비 끝.' },
+      { el: 'snip-a', act: 'drag', to: 'snip-b', say: '오류 창을 덮도록 <b>끌어서</b> 찍어요.' }, { el: 'board-box', say: '게시판 글쓰기 칸을 누르고' },
+      { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> 로' }, { el: 'key-KeyV', say: '붙여넣기!' }, { el: 'board-send', say: '<b>올리기</b>!' }, { wait: 800, say: '' }],
     'net-1': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
     'net-2': [OPEN, { ui: '#os-bricon', dbl: true, say: '인터넷은 멀쩡해요. 닫힌 <b>브라우저</b>를 두 번 눌러 다시 열어요.' }, { wait: 900, say: '다시 열렸어요!' }],
     'net-3': [OPEN, { ui: '#os-reload', say: '화면이 옛날 그대로예요. <b>↻ 새로고침</b>(또는 F5)을 눌러요.' }, { wait: 900, say: '새 글이 보여요!' }],
