@@ -1,3 +1,4 @@
+# © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt)
 """글꼴 줄이기: Google Fonts 원본 TTF(OFL)에서 이 게임에 필요한 글자만 남겨 woff2 로 만든다.
 
 남기는 글자: 자주 쓰는 한글 2,350자(KS X 1001), 한글 자모, 영문·숫자·문장 부호·화살표,

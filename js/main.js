@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 화면 전환, 진행 기록, 지도·구역 화면 */
 (function () {
   'use strict';

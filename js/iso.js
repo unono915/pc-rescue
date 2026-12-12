@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) */
 /* 아이소메트릭(30°) 그리기 도우미 — 모든 그림은 코드로 그린다. */
 (function () {
   'use strict';

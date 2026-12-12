@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 창·파일실: 크게 본 화면 속 작은 운영체제 (마우스만 쓴다. 단축키는 단축키 도장에서)
    규칙 (design/rules.md 의 W1~W7)
    W1 최소화(—)는 창을 끄는 게 아니라 작업 표시줄로 내려 두는 것. 작업 표시줄 단추를 누르면 돌아온다. 끄는 것은 ✕.

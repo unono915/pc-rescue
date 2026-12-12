@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 출동 한 번을 진행한다: 그리기, 누르기·꾹 누르기·끌어 꽂기, 살펴보기, 힌트, 판정. */
 (function () {
   'use strict';

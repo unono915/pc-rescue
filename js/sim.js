@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 책상 위 컴퓨터 한 대의 상태와 규칙. 화면 그림과 판정은 모두 이 규칙에서 나온다.
  *
  * 규칙 출처는 design/rules.md 에 정리했다. 요약:

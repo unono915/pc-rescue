@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 그림(무엇을 어떻게 그리는지)과 화면 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) · 그림 도우미 iso.js 는 MIT */
 /* 타이틀·지도·구역·결과 화면 그림 */
 (function () {
   'use strict';

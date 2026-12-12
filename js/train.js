@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 훈련소: 크게 그린 모니터 안에서 마우스·키보드를 직접 써 보는 훈련.
    판정 원칙
    - 왼쪽/오른쪽 버튼은 pointerdown(button 0)과 contextmenu 이벤트로 가른다 (오른쪽을 두 번 세지 않게).

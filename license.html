@@ -13,8 +13,22 @@
   <p class="lead">다른 선생님과 학교에서 이 게임을 어디까지 쓸 수 있는지 알려 드려요.</p>
 
   <h2>이 게임의 이용 조건</h2>
-  <p>이 게임의 코드, 그림, 글(출동 이야기·힌트·기억하기 문구)은 따로 표시한 글꼴을 빼고 모두
-    <b>크리에이티브 커먼즈 저작자표시-비영리-동일조건변경허락 4.0 국제 라이선스(CC BY-NC-SA 4.0)</b>를 따라요.</p>
+  <p>이 게임에는 성격이 다른 두 가지가 함께 들어 있어서 조건을 나눠 적용해요. 저작권은 모두 © 2026 yoonhojiji 에게 있어요.</p>
+  <table>
+    <thead><tr><th>무엇</th><th>어디에 있나요</th><th>조건</th></tr></thead>
+    <tbody>
+      <tr><td><b>학습 내용과 그림</b><br>출동 이야기·의뢰 대사·힌트·기억하기·훈련 안내 같은 화면의 글, 출동 구성, 책상·컴퓨터·지도 그림, 안내 문서의 글</td>
+        <td><code>js/missions.js</code>의 출동 데이터, 다른 스크립트와 <code>index.html</code> 속 화면 글, <code>js/art.js</code>·<code>js/screens.js</code>(그림), <code>design/</code>, <code>README.md</code>, 이 안내 페이지들</td>
+        <td class="nw"><b>CC BY-NC-SA 4.0</b><br><a href="LICENSE-CONTENT.txt">원문</a></td></tr>
+      <tr><td><b>게임을 돌리는 코드</b><br>판정·화면 전환·조작 처리 스크립트, 스타일, HTML 구조, 글꼴 줄이기 도구</td>
+        <td><code>js/</code>의 코드(그림 파일 제외), <code>css/</code>, <code>index.html</code>의 구조, <code>tools/</code></td>
+        <td class="nw"><b>MIT</b><br><a href="LICENSE-CODE.txt">원문</a></td></tr>
+      <tr><td>글꼴</td><td><code>fonts/</code></td><td class="nw">SIL OFL 1.1<br>(아래 표)</td></tr>
+    </tbody>
+  </table>
+  <p>한 파일에 둘이 섞여 있으면(예: <code>js/missions.js</code>, <code>index.html</code>) 파일 맨 위에 어느 부분이 어떤 조건인지 적어 두었어요. 코드 파일 안에 들어 있어도 학습 내용 글은 CC BY-NC-SA 4.0 이에요.</p>
+
+  <h3>학습 내용과 그림 — CC BY-NC-SA 4.0</h3>
   <div class="box">
     <b>할 수 있어요</b>
     <ul>
@@ -29,12 +43,14 @@
     </ul>
   </div>
   <p>출처 표시 예: <code>딸깍! PC 구조대 © 2026 yoonhojiji (https://unono915.github.io/pc-rescue/), CC BY-NC-SA 4.0</code></p>
-  <p>라이선스 원문(영문 법률 문구)은 저장소의 <a href="LICENSE">LICENSE</a> 파일에 있어요.
-    쉬운 요약은 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="noopener">크리에이티브 커먼즈 한국어 안내</a>에서 볼 수 있어요.
-    위 요약과 원문이 다르면 원문을 따라요.</p>
+  <p>원문(영문 법률 문구)은 <a href="LICENSE-CONTENT.txt">LICENSE-CONTENT.txt</a>, 쉬운 요약은 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ko" target="_blank" rel="noopener">크리에이티브 커먼즈 한국어 안내</a>에 있어요. 요약과 원문이 다르면 원문을 따라요.</p>
+
+  <h3>게임을 돌리는 코드 — MIT</h3>
+  <p>상업적인 쓰임을 포함해 자유롭게 쓰고, 고치고, 나눌 수 있어요. 코드를 나눌 때는 <a href="LICENSE-CODE.txt">LICENSE-CODE.txt</a>의 저작권·허락 고지를 함께 넣어 주세요.</p>
+  <p><b>게임 전체를 그대로 쓰거나 나누면</b> 학습 내용과 그림도 함께 들어가므로 위의 CC BY-NC-SA 4.0 조건(비영리 등)도 지켜야 해요.</p>
 
   <h2>함께 들어 있는 글꼴</h2>
-  <p>글꼴은 이 게임의 라이선스가 아니라 각자의 <b>SIL Open Font License 1.1</b>을 따라요. 원본은 Google Fonts에서 받았고, 이 게임에 쓰는 글자만 남겨 woff2 로 바꿨어요.</p>
+  <p>글꼴은 위 두 조건이 아니라 각자의 <b>SIL Open Font License 1.1</b>을 따라요. 원본은 Google Fonts에서 받았고, 이 게임에 쓰는 글자만 남겨 woff2 로 바꿨어요.</p>
   <table>
     <thead><tr><th>글꼴</th><th>저작권</th><th>파일과 고지</th></tr></thead>
     <tbody>
@@ -51,6 +67,6 @@
     <li>게임 기록이 어디에 저장되고 어떻게 지우는지는 <a href="privacy.html">개인정보 안내</a>에 있어요.</li>
   </ul>
 </main>
-<footer>© 2026 yoonhojiji<span class="sep">·</span>CC BY-NC-SA 4.0</footer>
+<footer>© 2026 yoonhojiji<span class="sep">·</span>학습 내용 CC BY-NC-SA 4.0 · 코드 MIT</footer>
 </body>
 </html>

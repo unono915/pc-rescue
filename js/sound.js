@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) */
 /* 짧은 효과음 — 파일 없이 WebAudio로 만든다. */
 (function () {
   'use strict';

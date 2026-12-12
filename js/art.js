@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 그림(무엇을 어떻게 그리는지)과 화면 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) · 그림 도우미 iso.js 는 MIT */
 /* 출동 현장 그림: 앞에서 보기(책상) / 뒤에서 보기(본체 뒤판). 상태(st, d)만 보고 다시 그린다.
  * 누를 수 있는 것에는 data-hot, 살펴볼 수 있는 것에는 data-look 을 붙인다. */
 (function () {

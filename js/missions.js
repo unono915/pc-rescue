@@ -1,3 +1,4 @@
+/* © 2026 yoonhojiji · 출동 데이터(이야기·대사·힌트·기억하기 글과 출동 구성): CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) · 판정 함수 등 코드: MIT (LICENSE-CODE.txt) */
 /* 구역과 출동 데이터. 새 출동은 여기에 같은 모양으로 더하면 된다.
  * init: SIM.create 에 넘길 처음 상태 / win(st,d): 해결 조건 / hints: [일반 힌트, 콕 집는 힌트(target)]
  * loose: 바닥에 빠져 있는 선(뒤에서 보기) / good: 원래 맞는 자리(뽑으면 헛손질)
