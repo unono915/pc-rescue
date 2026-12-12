@@ -13,12 +13,13 @@
     { id: 'connect', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
       desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
     { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
-      desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원을 마우스로 직접 해요.' },
+      desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원, 창 분할을 마우스로 직접 해요.' },
     { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: true,
-      desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
+      desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처, 창 분할! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
     { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
       desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
-    { id: 'rush', name: '종합 출동', icon: '🚨', sub: '무한 모드', color: '#FFC9C0', ready: false }
+    { id: 'rush', name: '종합 출동', icon: '🚨', sub: '무한 모드', color: '#FFC9C0', ready: true,
+      desc: '지금까지 해결한 출동이 섞여서 쉬지 않고 들어와요! 하트 3개가 다 떨어지기 전에 별을 모아 최고 기록에 도전해요.' }
   ];
 
   const desktop = (st, d) => d.screen === 'desktop';
@@ -297,6 +298,14 @@
                 { text: '수학 숙제를 <b>오른쪽 클릭</b> → <b>복원</b>. ‘휴지통 비우기’는 절대 안 돼요!' }],
         learn: '지운 파일은 <b>휴지통</b>에 남아요. 오른쪽 클릭 → <b>복원</b>하면 원래 자리로 돌아와요.<br>휴지통을 <b>비우면</b> 되살릴 수 없어요!',
         thanks: '휴지통에 있었구나! 살았다!'
+      },
+      {
+        id: 'window-8', drill: 'winSnap', desk: true, skill: '창 분할', student: '아린', seat: 6, face: '👧', faceBg: '#DCEBFA',
+        call: '자료를 보면서 보고서를 쓰는데\n창을 왔다 갔다 하느라 정신없어요!', time: 100,
+        hints: [{ text: '창을 <b>반쪽씩 나란히</b> 놓을 수 있어요. 제목 표시줄을 잡고 화면 <b>왼쪽 끝</b>까지 끌어 봐요.' },
+                { text: '마우스가 화면 끝에 <b>닿아서</b> 반투명한 자리가 보일 때 손을 떼요. 다른 창은 <b>오른쪽 끝</b>으로!' }],
+        learn: '창 제목 표시줄을 잡고 화면 <b>왼쪽·오른쪽 끝</b>까지 끌면 창이 <b>반쪽</b>에 딱 붙어요(창 분할).<br><b>위쪽 끝</b>은 최대화. 붙은 창을 끌어 내리면 원래 크기로 돌아와요.',
+        thanks: '나란히 보니까 훨씬 편해요!'
       }
     ],
 
@@ -357,6 +366,14 @@
                 { text: 'Win, Shift 를 켜고 S → 오류 창보다 조금 넓게 <b>끌어서</b> 찍기 → 글쓰기 칸 누르고 Ctrl + V → 올리기.' }],
         learn: '<b>Win + Shift + S</b> 화면 캡처 → 끌어서 찍을 곳 고르기 → <b>Ctrl + V</b> 로 붙여넣기.<br>휴대폰으로 화면을 찍지 않아도 돼요!',
         thanks: '선생님이 바로 보셨대요. 고마워요!'
+      },
+      {
+        id: 'keys-8', drill: 'kbSnap', desk: true, skill: 'Win+←·→', student: '윤서', seat: 3, face: '🧑‍🎓', faceBg: '#E6F5EE',
+        call: '자료랑 발표 대본을 나란히 보고 싶은데\n끌어서 붙이는 게 자꾸 미끄러져요!', time: 120,
+        hints: [{ text: '창을 반쪽에 붙이는 단축키: <b>Win + ←</b> (왼쪽), <b>Win + →</b> (오른쪽).' },
+                { text: '메모장에서 Win + → → 브라우저를 눌러 앞으로 → Win + ←. 화면 키보드 오른쪽 아래에 방향키가 있어요.' }],
+        learn: '<b>Win + ←</b> 왼쪽 반쪽, <b>Win + →</b> 오른쪽 반쪽.<br><b>Win + ↑</b> 최대화, <b>Win + ↓</b> 원래 크기(한 번 더 누르면 내리기).',
+        thanks: '키 두 번이면 끝이네요!'
       }
     ],
     // 인터넷 상황실: init.net 이 있으면 인터넷 층이 켜진다 (sim.js N1~N8).
@@ -491,6 +508,8 @@
       { el: 'dlg-side-docs', say: '저장 위치가 <b>다운로드</b>예요! 왼쪽에서 <b>📄 문서</b>로 바꿔요.' }, { el: 'dlg-save', say: '위치가 문서인 걸 확인하고 <b>저장</b>!' }, { wait: 600, say: '' }],
     'window-7': [{ el: 'icon-trash', act: 'dbl', say: '지운 파일은 <b>휴지통</b>에 있어요. 두 번 딸깍!' }, { el: 'file-수학 숙제.hwp', act: 'right', say: '수학 숙제를 <b>오른쪽 클릭</b>해요.' },
       { el: 'menu-restore', say: '<b>복원</b>을 눌러요. (비우기는 절대 안 돼요!)' }, { wait: 800, say: '바탕화면으로 돌아왔어요!' }],
+    'window-8': [{ el: 'title-browser', act: 'drag', by: [-420, 40], say: '브라우저 <b>제목 표시줄</b>을 잡고 화면 <b>왼쪽 끝</b>까지 끌어요. 반투명한 자리가 보이면 손을 떼요.' },
+      { el: 'title-note', act: 'drag', by: [420, 20], say: '메모장은 <b>오른쪽 끝</b>까지!' }, { wait: 800, say: '반쪽씩 나란히 놓였어요!' }],
     'keys-1': [{ el: 'quote-first', act: 'drag', to: 'quote-last', say: '문장 처음부터 끝까지 <b>끌어서</b> 파랗게 골라요.' },
       { el: 'key-ControlLeft', say: '<b>Ctrl</b> 을 켜고(진짜 키보드는 누른 채)…' }, { el: 'key-KeyC', say: '<b>C</b>! 복사했어요. 눈에는 안 보여도 기억해 둬요.' },
       { el: 'title-note', say: '붙일 곳, <b>메모장</b>을 눌러요.' }, { el: 'key-ControlLeft', say: '다시 <b>Ctrl</b>…' }, { el: 'key-KeyV', say: '<b>V</b>! 붙여넣기.' }, { wait: 800, say: '똑같이 옮겨졌어요!' }],
@@ -507,6 +526,8 @@
     'keys-7': [{ el: 'key-MetaLeft', say: '화면 캡처는 <b>Win + Shift + S</b>.' }, { el: 'key-ShiftLeft', say: '<b>Shift</b> 도 켜고' }, { el: 'key-KeyS', say: '<b>S</b>! 화면이 어두워지면 찍을 준비 끝.' },
       { el: 'snip-a', act: 'drag', to: 'snip-b', say: '오류 창을 덮도록 <b>끌어서</b> 찍어요.' }, { el: 'board-box', say: '게시판 글쓰기 칸을 누르고' },
       { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> 로' }, { el: 'key-KeyV', say: '붙여넣기!' }, { el: 'board-send', say: '<b>올리기</b>!' }, { wait: 800, say: '' }],
+    'keys-8': [{ el: 'key-MetaLeft', say: '맨 앞 메모장에서 <b>⊞ Win</b> 을 켜고…' }, { el: 'key-ArrowRight', say: '<b>→</b>! 오른쪽 반쪽에 붙어요.' },
+      { el: 'title-browser', say: '이제 <b>브라우저</b>를 눌러 앞으로 가져와요.' }, { el: 'key-MetaLeft', say: '다시 <b>Win</b>…' }, { el: 'key-ArrowLeft', say: '<b>←</b>! 왼쪽 반쪽.' }, { wait: 800, say: '' }],
     'net-1': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
     'net-2': [OPEN, { ui: '#os-bricon', dbl: true, say: '인터넷은 멀쩡해요. 닫힌 <b>브라우저</b>를 두 번 눌러 다시 열어요.' }, { wait: 900, say: '다시 열렸어요!' }],
     'net-3': [OPEN, { ui: '#os-reload', say: '화면이 옛날 그대로예요. <b>↻ 새로고침</b>(또는 F5)을 눌러요.' }, { wait: 900, say: '새 글이 보여요!' }],

@@ -68,7 +68,7 @@
       k.style.fontSize = Math.round(U * (label.length > 6 ? 0.3 : 0.38)) + 'px';
       map[code] = k;
     };
-    (rows || ROWS).forEach((row, y) => { let x = 0; row.forEach(([c, l, w]) => { put(c, l, w, x, y); x += w; }); });
+    (rows || ROWS).forEach((row, y) => { let x = 0; row.forEach(([c, l, w]) => { if (c) put(c, l, w, x, y); x += w; }); }); // c 가 없으면 빈칸
     if (!rows) ARROWS.forEach(([c, l, w, x, y]) => put(c, l, w, 15.6 + x, y));
     box.style.width = ((rows ? 15 : 18.6) * U) + 'px'; box.style.height = ((rows || ROWS).length * U) + 'px';
     return map;

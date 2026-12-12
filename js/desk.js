@@ -7,6 +7,8 @@
    W5 인터넷에서 받은 파일은 보통 '다운로드' 폴더로 간다.
    W6 저장 창에서 저장 위치(폴더)와 파일 이름을 확인하고 저장한다. 처음 저장할 때는 '저장'도 저장 창을 연다.
    W7 지운 파일은 휴지통에 남는다. 복원하면 원래 자리로 간다. 휴지통을 비우면 되살릴 수 없다.
+   W8 창 분할: 제목 표시줄을 잡고 화면 왼쪽·오른쪽 끝까지 끌면 화면 반쪽에 붙는다. 위쪽 끝은 최대화. 붙은 창을 끌어 내리면 원래 크기.
+      단축키로는 Win+← / Win+→ (반쪽), Win+↑ (최대화), Win+↓ (원래 크기·내리기).
    단축키 도장 (K1~K7): 아래 화면 키보드의 Ctrl·Alt·Shift·Win 은 한 번 누르면 켜진 채로 있다가 다음 키와 함께 눌린다.
    진짜 키보드의 Ctrl 조합도 받는다. Alt+Tab·Win 조합은 보통 진짜 컴퓨터(운영체제)가 먼저 가져간다.
    그래서 화면 키보드로 연습하거나, 지원하는 브라우저(크롬·엣지 등)에서는 '전체 화면 + 키보드 잠금'으로 진짜 키를 게임이 받게 한다.
@@ -20,12 +22,12 @@
   const KROWS = [
     [['Tab', 'Tab', 1.5], ...'QWERTYUIOP'.split('').map(L), ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5]],
     [['CapsLock', 'Caps Lock', 1.8], ...'ASDFGHJKL'.split('').map(L), ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter ↵', 2.2]],
-    [['ShiftLeft', 'Shift', 2.4], ...'ZXCVBNM'.split('').map(L), ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 2.6]],
-    [['ControlLeft', 'Ctrl', 1.5], ['MetaLeft', '⊞ Win', 1.3], ['AltLeft', 'Alt', 1.3], ['Lang2', '한자', 1.1], ['Space', 'Space', 5.9], ['Lang1', '한/영', 1.3], ['ControlRight', 'Ctrl', 2.6]]
+    [['ShiftLeft', 'Shift', 1.9], ...'ZXCVBNM'.split('').map(L), ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 1.1], ['ArrowUp', '↑', 1], [null, '', 1]],
+    [['ControlLeft', 'Ctrl', 1.5], ['MetaLeft', '⊞ Win', 1.3], ['AltLeft', 'Alt', 1.3], ['Lang2', '한자', 1.1], ['Space', 'Space', 4.5], ['Lang1', '한/영', 1.3], ['ControlRight', 'Ctrl', 1], ['ArrowLeft', '←', 1], ['ArrowDown', '↓', 1], ['ArrowRight', '→', 1]]
   ];
   const MOD = { ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt', ShiftLeft: 'shift', ShiftRight: 'shift', MetaLeft: 'win', MetaRight: 'win' };
   const MODKEY = { ctrl: 'ControlLeft', alt: 'AltLeft', shift: 'ShiftLeft', win: 'MetaLeft' };
-  const keyName = (c) => c.startsWith('Key') ? c.slice(3) : ({ Escape: 'Esc' })[c] || c;
+  const keyName = (c) => c.startsWith('Key') ? c.slice(3) : ({ Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' })[c] || c;
   // 글자 단위: 첫 글자(공백 아닌) 자리와, 마지막 글자 다음 자리
   const edges = (s) => { s = String(s || ''); const a = Math.max(0, s.search(/\S/)); let b = s.length; while (b > 0 && /\s/.test(s[b - 1])) b--; return [a, b]; };
   const range = (sel) => [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)];
@@ -67,6 +69,7 @@
     function winAct(id, a) {
       const w = wins[id]; if (!w) return;
       if (a === 'min') { w.min = true; on('min', id); }
+      else if (a === 'max' && w.snap && !w.max) { w.snap = null; w.max = true; focus(id); on('max', id); }
       else if (a === 'max') { w.max = !w.max; focus(id); on(w.max ? 'max' : 'unmax', id); }
       else if (a === 'close') { closed[id] = w; delete wins[id]; order = order.filter(x => x !== id); on('close', id); }
       after();
@@ -104,19 +107,46 @@
       if (!drag) return;
       // 제목 표시줄을 잡고 움직인다 (W4)
       const w = wins[drag.id]; if (!w) return;
-      const sc = scale();
+      const sc = scale(), [lx, ly] = localXY(e);
+      const el = root.querySelector(`[data-k="win-${drag.id}"]`); // 앞으로 가져오며 다시 그려졌을 수 있다
+      // 반쪽에 붙은 창을 끌어 내면 원래 크기로 (잡은 자리는 손 밑에 그대로)
+      if (drag.snap) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+        const r = (lx - (drag.snap === 'L' ? 0 : W / 2)) / (W / 2);
+        w.snap = null; drag.snap = null;
+        drag.x = lx - r * w.w; drag.y = 0; drag.sx = e.clientX; drag.sy = e.clientY;
+        if (el) { el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
+      }
       w.x = Math.max(-(w.w - 90), Math.min(W - 90, drag.x + (e.clientX - drag.sx) / sc));
       w.y = Math.max(0, Math.min(wh - 34, drag.y + (e.clientY - drag.sy) / sc));
-      const el = root.querySelector(`[data-k="win-${drag.id}"]`); // 앞으로 가져오며 다시 그려졌을 수 있다
       if (el) { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; }
       drag.moved = true;
+      // 화면 끝에 닿으면 붙을 자리를 미리 보여 준다 (W8)
+      const side = lx <= 8 ? 'L' : lx >= W - 8 ? 'R' : ly <= 3 ? 'T' : null;
+      if (side !== drag.side) {
+        drag.side = side;
+        let pv = root.querySelector('.k-snapprev');
+        if (!side) { if (pv) pv.remove(); }
+        else {
+          if (!pv) pv = div('k-snapprev', null, root);
+          pv.style.left = (side === 'R' ? W / 2 : 0) + 'px'; pv.style.width = (side === 'T' ? W : W / 2) + 'px'; pv.style.height = wh + 'px';
+        }
+      }
     }
     function endDrag(e) {
       if (!root.isConnected) { selDrag = drag = fileDrag = null; return; }
       if (fileDrag) { fileEnd(); return; }
       if (selDrag) { const d = selDrag; selDrag = null; on('select', d); after(); return; }
       if (os.snip && os.snip.a) { snipEnd(e); return; }
-      if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); }
+      if (!drag) return; const d = drag; drag = null;
+      const pv = root.querySelector('.k-snapprev'); if (pv) pv.remove();
+      const w = wins[d.id];
+      if (d.side && w) {
+        if (d.side === 'T') { w.max = true; on('max', d.id); }
+        else { w.snap = d.side; on('snap', { id: d.id, side: d.side }); }
+        after(); return;
+      }
+      if (d.moved) { on('move', d.id); after(); }
     }
     root.addEventListener('pointerdown', (e) => {
       if (menu && !e.target.closest('.k-menu')) closeMenu();
@@ -147,6 +177,7 @@
         if (w.min) el.style.display = 'none';
         if (w.full) { el.classList.add('full'); el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = rootH + 'px'; }
         else if (w.max) { el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = wh + 'px'; }
+        else if (w.snap) { el.style.left = (w.snap === 'L' ? 0 : W / 2) + 'px'; el.style.top = '0px'; el.style.width = (W / 2) + 'px'; el.style.height = wh + 'px'; }
         else { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
         el.style.zIndex = 10 + zi;
         const title = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? `${w.dirty ? '*' : ''}${w.file || '제목 없음'} - 메모장` : (w.title || '브라우저');
@@ -163,7 +194,7 @@
         const tt = el.querySelector('.d-win-title');
         tt.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('[data-w]')) return;
-          tapTwice('title-' + id, () => { if (!w.max && !w.full) { drag = { id, sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false }; trackDrag(); } }, () => { drag = null; winAct(id, 'max'); });
+          tapTwice('title-' + id, () => { if (!w.max && !w.full) { drag = { id, sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false, snap: w.snap || null, side: null }; trackDrag(); } }, () => { drag = null; winAct(id, 'max'); });
         });
         el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button === 0) winAct(id, b.dataset.w); }));
         wire(el, w);
@@ -445,6 +476,17 @@
         const vis = order.filter(id => !wins[id].min);
         if (vis.length) { os.peek = vis; vis.forEach(id => { wins[id].min = true; }); on('showDesktop'); }
         else if (os.peek) { os.peek.forEach(id => { if (wins[id]) wins[id].min = false; }); os.peek = null; on('restoreAll'); }
+      } else if (/^Win\+[←→↑↓]$/.test(name)) {
+        if (!w || w.full) { api.tip('먼저 옮길 창을 눌러 맨 앞으로 가져와요.'); return; }
+        const a = name.slice(-1);
+        if (a === '←' || a === '→') {
+          const sd = a === '←' ? 'L' : 'R', op = sd === 'L' ? 'R' : 'L';
+          w.max = false; w.snap = w.snap === op ? null : sd;
+          on('snap', { id: t, side: w.snap, key: true });
+        } else if (a === '↑') { if (!w.max) { w.max = true; on('max', t); } }
+        else if (w.max) { w.max = false; on('unmax', t); }
+        else if (w.snap) { w.snap = null; on('snap', { id: t, side: null, key: true }); }
+        else { w.min = true; on('min', t); }
       } else if (name === 'Win+Shift+S') {
         os.snip = { a: null, b: null }; on('snipStart');
       } else if (name === 'Esc') {
@@ -548,7 +590,7 @@
     os.press = press; os.pickSwitch = () => pickSwitch(); os.showNow = showNow;
     function buildKeys() {
       const pan = div('k-kbpanel', `<div class="k-kbinfo"><div class="k-kbnow" data-k="kb-now">화면 키보드</div>
-        <div class="k-kbtip">Ctrl·Alt·Shift·Win 은 한 번 누르면 <b class="k-on">켜진 채</b> 기다려요.<br>진짜 키보드는 <b>누른 채</b> 글자 키!</div>
+        <div class="k-kbtip">Ctrl·Win·Alt·Shift 는 누르면 <b class="k-on">켜진 채</b> 기다려요.<br>진짜 키보드는 <b>누른 채</b> 글자 키!</div>
         ${CAN_LOCK ? '<b class="k-full" data-k="kb-full"></b>' : ''}</div>`, api.screen);
       const fb = pan.querySelector('.k-full');
       if (fb) { paintFull(fb); fb.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); if (keysLocked()) document.exitFullscreen(); else lockKeys(os); }); }
@@ -724,6 +766,29 @@
       if (ev === 'emptyTrash' || (ev === 'purge' && a === '수학 숙제.hwp')) { os.stopped = true; os.api.fail('휴지통을 비워서 수학 숙제가 영영 사라졌어요… 휴지통 안 파일은 오른쪽 클릭 → 복원!'); }
     }
   });
+  // 8. 창 분할: 제목 표시줄을 화면 왼쪽·오른쪽 끝까지 끌어 반쪽씩 (W8)
+  const REPORT_PAGE = '<h4>📊 우리 동네 횡단보도 조사</h4><p>신호 시간: <b>20초</b><br>건너는 데 걸린 시간(평균): <b>24초</b><br>할머니·어린이는 더 오래 걸렸어요.</p>';
+  const splitOK = (os) => { const b = os.wins.browser, n = os.wins.note; return !!(b && n && !b.min && !n.min && !b.max && !n.max && b.snap && n.snap && b.snap !== n.snap); };
+  D.winSnap = deskDrill({
+    setup(os) {
+      os.open('browser', { title: '조사 자료', url: 'data.hana.kr/road', page: REPORT_PAGE, x: 90, y: 24, w: 520, h: 330 });
+      os.open('note', NOTE('조사 보고서.txt', '조사 결과:\n', { x: 300, y: 80, w: 460, h: 300 }));
+    },
+    goal: (os) => stepLine(splitOK(os) || !!(os.wins.browser && os.wins.browser.snap) || !!(os.wins.note && os.wins.note.snap), '1️⃣', '<b>브라우저</b> 제목 표시줄을 잡고 화면 <b>왼쪽 끝</b>까지 끌기<div class="tr-sub">끝에 닿아 반투명한 자리가 보이면 손을 떼요</div>') + '<br>' + stepLine(splitOK(os), '2️⃣', '<b>메모장</b>은 화면 <b>오른쪽 끝</b>까지 끌기'),
+    done: splitOK,
+    okMsg: '두 창이 반씩 나란히! 자료를 보면서 쓸 수 있어요.',
+    hint(os) {
+      const b = os.wins.browser, n = os.wins.note;
+      if (!b.snap) return 'title-browser';
+      return 'title-note';
+    },
+    on(ev, a, os) {
+      if (ev === 'max') os.api.tip('위쪽 끝에 놓으면 화면 가득(최대화)이 돼요. ❐ 로 되돌리고, 이번엔 왼쪽·오른쪽 끝에 붙여요.');
+      if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽에 붙었어요. 하나는 반대쪽 끝으로 끌어요!'); }
+      if (ev === 'move' && !os.flags.nudged) { os.flags.nudged = true; os.api.tip('조금 더! 마우스가 화면 <b>끝에 닿을 때까지</b> 끌어요.'); }
+    }
+  });
+
   /* ================= 단축키 도장 (K1~K7) ================= */
   const keyDrill = (spec) => deskDrill(Object.assign({ kb: true }, spec));
   // 다음에 눌러야 할 키: 아직 안 켠 Ctrl·Alt·Win·Shift 먼저, 그다음 글자 키
@@ -860,6 +925,29 @@
         else if (!a.ok) os.api.wrong('오류 창이 아닌 사진을 올리려 했어요. 오류 창을 다시 찍어요.');
         else os.flags.sent = true;
       }
+    }
+  });
+
+  // 8. 창 분할 단축키 Win + ← / →
+  D.kbSnap = keyDrill({
+    setup(os) {
+      os.open('browser', { title: '조사 자료', url: 'data.hana.kr/road', page: REPORT_PAGE, x: 60, y: 20, w: 520, h: 300 });
+      os.open('note', NOTE('발표 대본.txt', '발표 대본\n1. 우리 동네 횡단보도 신호는 20초예요.\n', { x: 300, y: 50, w: 460, h: 270 }));
+    },
+    goal: (os) => stepLine(!!os.wins.note.snap || splitOK(os), '1️⃣', '맨 앞 <b>메모장</b>에서 <b>Win + →</b> (오른쪽 반쪽)<div class="tr-sub">' + realSub() + '</div>') + '<br>' + stepLine(splitOK(os), '2️⃣', '<b>브라우저</b>를 눌러 앞으로 → <b>Win + ←</b> (왼쪽 반쪽)'),
+    done: splitOK,
+    okMsg: '단축키 두 번으로 창 분할 끝!',
+    hint(os) {
+      const b = os.wins.browser, n = os.wins.note;
+      if (!n.snap) return os.top() === 'note' ? need(os, ['win'], 'ArrowRight') : 'title-note';
+      const k = n.snap === 'R' ? 'ArrowLeft' : 'ArrowRight';
+      return os.top() === 'browser' ? need(os, ['win'], k) : 'title-browser';
+    },
+    on(ev, a, os) {
+      if (ev === 'snap' && !a.key && !os.flags.dragTip) { os.flags.dragTip = true; os.api.tip('끌어서 붙여도 돼요! 그래도 이번엔 <b>Win + 방향키</b>도 써 봐요.'); }
+      if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽이에요. 다른 창을 앞으로 가져와 반대쪽 방향키!'); }
+      if (ev === 'min') os.api.tip('Win + ↓ 는 창을 아래로 내려요. 작업 표시줄 단추로 다시 띄워요.');
+      if (ev === 'max') os.api.tip('Win + ↑ 는 화면 가득(최대화)! 반쪽은 ← 와 → 예요. Win + ↓ 로 되돌려요.');
     }
   });
 })();

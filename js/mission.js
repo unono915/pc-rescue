@@ -23,14 +23,16 @@
   }
 
   const isTrain = (m) => !!m.drill && !m.desk; // 훈련소 훈련만 '훈련', 창·파일실은 화면 속 '출동'
-  function start(zone, mission, idx, endCb) {
+  // opts (종합 출동): { rush, time, where, hud, callExtra }
+  function start(zone, mission, idx, endCb, opts) {
+    opts = opts || {};
     onEnd = endCb;
     if (window.TRAIN) window.TRAIN.stop();
     const st = SIM.create(mission.init);
     M = { zone, m: mission, idx, st, view: 'front', wrong: 0, hintLevel: 0, pointerHint: false,
       patience: 1, t0: performance.now(), lastAct: performance.now(), looks: new Map(), done: false,
       lastScreen: null, drag: null, hold: null, target: null, gaveUp: false, drill: !!mission.drill,
-      net: !!st.net, quiz: false, netSig: '' };
+      net: !!st.net, quiz: false, netSig: '', rush: !!opts.rush, time: opts.time || mission.time };
     $('#scr-mission').classList.toggle('drill', M.drill);
     $('#scr-mission').classList.toggle('net', M.net);
     $('#os').classList.toggle('net', M.net);
@@ -42,10 +44,11 @@
     $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : '🧰 수리 맡기기';
     $('#m-looks-h').textContent = '🔍 살펴본 것';
     // 호출 카드
-    $('#m-where').textContent = `${zone.icon} ${zone.name} · ${isTrain(mission) ? '훈련' : '출동'} ${idx + 1}`;
+    $('#m-where').textContent = opts.where || `${zone.icon} ${zone.name} · ${isTrain(mission) ? '훈련' : '출동'} ${idx + 1}`;
+    $('#m-rush').style.display = M.rush ? '' : 'none'; $('#m-rush').innerHTML = opts.hud || '';
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
       <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
-      <div class="say">“${mission.call}”</div>${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
+      <div class="say">“${mission.call}”</div>${opts.callExtra || ''}${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
     $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div>';
     // 호출 카드가 길어지면 살펴본 것 카드를 그만큼 아래로
     const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
@@ -57,8 +60,8 @@
     setView('front');
     // 구역 첫 출동에서는 처음부터 살펴보기 안내
     if (M.drill) window.TRAIN.start(mission, drillCtx());
-    if (idx === 0) showHint(0, true);
-    if (mission.explain) { $('#m-explain-btn').onclick = openExplain; openExplain(); }
+    if (idx === 0 && !M.rush) showHint(0, true);
+    if (mission.explain) { $('#m-explain-btn').onclick = openExplain; if (!M.rush) openExplain(); }
     cancelAnimationFrame(raf);
     let last = performance.now();
     const loop = (now) => {
@@ -74,8 +77,10 @@
         if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); syncOS(); syncPath(); } }
       }
       // 기다리는 마음
-      if (!M.quiz && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.m.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
+      if (!M.quiz && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
       $('#m-patience').style.width = (M.patience * 100).toFixed(1) + '%';
+      // 종합 출동: 기다리는 마음이 다 닳으면 그 친구는 다른 기사님을 부른다
+      if (M.rush && M.patience <= 0) { finish(false, '기다리다 지친 친구가 다른 기사님을 불렀어요…'); return; }
       // 오래 멈춰 있으면 첫 힌트
       if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) showHint(0);
       // 꾹 누르기 진행
@@ -406,7 +411,7 @@
       if (M.patience <= 0) stars--;
       stars = Math.max(1, stars);
     }
-    const res = { ok, stars, wrong: M.wrong, looks: M.looks.size, elapsed, failMsg, gaveUp: M.gaveUp, st: M.st, mission: M.m, zone: M.zone, idx: M.idx };
+    const res = { rush: M.rush, ok, stars, wrong: M.wrong, looks: M.looks.size, elapsed, failMsg, gaveUp: M.gaveUp, st: M.st, mission: M.m, zone: M.zone, idx: M.idx };
     setTimeout(() => { $('#os').classList.remove('on'); if (onEnd) onEnd(res); }, ok ? 1100 : 900);
     if (ok) window.SND.play('success');
   }
@@ -613,6 +618,7 @@
     $('#t-tell').addEventListener('click', tellTeacher);
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
+      if (M.rush) { M.gaveUp = true; finish(false, '수리 기사님께 넘겼어요. 다음 호출로!'); return; }
       if (!isTrain(M.m) && M.m.fix) { if (!M.demo) runDemo(); return; }
       M.gaveUp = true;
       finish(false, isTrain(M.m) ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');

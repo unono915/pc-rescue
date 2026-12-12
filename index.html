@@ -7,7 +7,7 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
 <div id="wrap">
@@ -65,6 +65,7 @@
         </div>
         <div class="chip patience">⏳ 기다리는 마음 <span class="bar"><span id="m-patience"></span></span></div>
         <div class="row">
+          <span class="chip" id="m-rush" style="display:none"></span>
           <span class="chip" id="m-wrong" title="헛손질">✋ 0</span>
           <button class="chip btn-chip" data-sound>🔊</button>
         </div>
@@ -80,6 +81,8 @@
       </div>
       <div class="card coach" id="m-coach"><div class="title coach-h">💡 구조대 팁</div><div id="m-coach-text"></div></div>
       <div class="tip" id="m-tip"></div>
+      <!-- 종합 출동: 호출 사이 카드 -->
+      <div class="quiz" id="m-between"><div class="card quiz-card between-card" id="m-between-card"></div></div>
       <div class="hold" id="m-hold"><svg width="64" height="64"><circle cx="32" cy="32" r="26" class="hold-bg"/><circle cx="32" cy="32" r="26" class="hold-fg" id="m-hold-fg"/></svg><span>꾹…</span></div>
       <!-- 훈련소: 크게 그린 모니터 -->
       <div id="drill"><div class="drill-screen" id="drill-screen"></div><div class="drill-stand"></div></div>
@@ -200,15 +203,15 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=23"></script>
-<script src="js/sim.js?v=23"></script>
-<script src="js/missions.js?v=23"></script>
-<script src="js/art.js?v=23"></script>
-<script src="js/sound.js?v=23"></script>
-<script src="js/screens.js?v=23"></script>
-<script src="js/train.js?v=23"></script>
-<script src="js/desk.js?v=23"></script>
-<script src="js/mission.js?v=23"></script>
-<script src="js/main.js?v=23"></script>
+<script src="js/iso.js?v=24"></script>
+<script src="js/sim.js?v=24"></script>
+<script src="js/missions.js?v=24"></script>
+<script src="js/art.js?v=24"></script>
+<script src="js/sound.js?v=24"></script>
+<script src="js/screens.js?v=24"></script>
+<script src="js/train.js?v=24"></script>
+<script src="js/desk.js?v=24"></script>
+<script src="js/mission.js?v=24"></script>
+<script src="js/main.js?v=24"></script>
 </body>
 </html>
