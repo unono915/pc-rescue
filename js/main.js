@@ -148,7 +148,7 @@
   $('#r-retry').addEventListener('click', () => { if (lastRes) startMission(lastRes.zone.id, lastRes.idx); });
 
   window.MISSION.bind();
-  window.TRAIN.bind();
+  if (window.TRAIN) window.TRAIN.bind();
   window.__app = { goMap, goZone, startMission, save: () => save };
 
   // 주소로 바로 가기: ?go=power-3 (수업 시간에 특정 출동 열기)

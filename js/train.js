@@ -366,7 +366,8 @@
         const p = local(e);
         if (!drag.moving && Math.hypot(p.x - drag.sx, p.y - drag.sy) < DRAG_PX) return;
         drag.moving = true; n.classList.add('lift');
-        f.x = drag.ox + p.x - drag.sx; f.y = drag.oy + p.y - drag.sy;
+        // 화면 밖으로 끌어도 사라지지 않게 화면 안에 붙잡아 둔다
+        f.x = Math.max(0, Math.min(W - 96, drag.ox + p.x - drag.sx)); f.y = Math.max(0, Math.min(H - 42 - 96, drag.oy + p.y - drag.sy));
         n.style.left = f.x + 'px'; n.style.top = f.y + 'px';
         trash.classList.toggle('drop', overTrash(p.x, p.y));
         api.touch();
