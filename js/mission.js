@@ -5,7 +5,7 @@
   const { el, g, defs } = window.ISO;
   const SIM = window.SIM, ART = window.ART;
 
-  const TRAY = [[300, 748], [385, 748], [470, 748], [555, 748], [640, 748]];
+  const TRAY = [[90, 520], [190, 520], [290, 520], [90, 640], [190, 640], [290, 640], [390, 640]];
   const HOLD_MS = 1600;
   const IDLE_HINT_MS = 12000;
 
@@ -89,7 +89,7 @@
       M.back = null;
     } else {
       M.back = ART.drawBack(s, M.st, d, M.m);
-      M.hotPos = { tap: M.back.pos.tap4 };
+      M.hotPos = { tap: M.back.sw };
       drawCables(s, M.back);
     }
     drawTarget(s);
@@ -103,8 +103,8 @@
   function endPos(id, back) {
     const port = M.st.cables[id];
     if (port && back.pos[port]) return back.pos[port];
-    const loose = cableIds().filter(c => !M.st.cables[c]);
-    const i = loose.indexOf(id);
+    // 바닥 자리는 선마다 고정 (다른 선을 꽂아도 움직이지 않게)
+    const i = cableIds().indexOf(id);
     return TRAY[Math.max(0, i) % TRAY.length];
   }
   function cablePath(a, e, plugged) {
@@ -176,6 +176,7 @@
       if (M.wrong >= 1) stars--;
       if (M.wrong >= 3) stars--;
       if (M.pointerHint) stars--;
+      if (M.looks.size === 0) stars--; // 살펴보지 않고 바로 고치면 별 하나 덜
       if (M.patience <= 0) stars--;
       stars = Math.max(1, stars);
     }

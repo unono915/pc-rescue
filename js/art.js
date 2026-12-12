@@ -65,7 +65,7 @@
   /* ---------------- 앞에서 보기 ---------------- */
   function drawFront(svg, st, d, opt) {
     opt = opt || {};
-    const o = opt.o || { ox: opt.ox || 720, oy: 440, k: 5.4 };
+    const o = opt.o || (opt.ox ? { ox: opt.ox, oy: 440, k: 5.4 } : { ox: 740, oy: 468, k: 6.3 });
     if (!opt.bare) island(svg, o, -14, -14, 96, 78);
     // 바닥 무늬
     if (!opt.bare) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0)
@@ -113,21 +113,28 @@
     screenContent(sf, st, d, svg);
     // 화면 빛
     if (d.screen === 'desktop') { const c = P(o, x + 27, y + 11, 47); const gl = el(svg, 'ellipse', { cx: c[0], cy: c[1], rx: 170, ry: 100, fill: '#CDEBFF', opacity: 0.45, filter: U(svg, 'glow') }); svg.insertBefore(gl, svg.querySelector('g')); }
-    // 모니터 버튼들 (입력 / 전원 + 불빛)
-    const ib = P(o, x + 34.5, y + 11, 38.7);
+    // 모니터 버튼 받침 (화면 오른쪽 아래에 붙은 작은 판): 입력 / 전원 + 불빛
+    box(svg, o, x + 31, y + 9.4, 35.2, 11, 2.2, 2.8, '#ECE8F4', { left: '#F7F5FB', right: '#D6D0E2' });
+    const ib = P(o, x + 33.6, y + 11.6, 36.6);
     const iG = g(svg, { 'data-hot': 'monInput', class: 'hot' });
-    el(iG, 'rect', { x: ib[0] - 7, y: ib[1] - 1, width: 14, height: 6, rx: 2, fill: '#E2DDEE', stroke: '#A9A1C2', 'stroke-width': 1 });
-    el(iG, 'text', { x: ib[0], y: ib[1] + 13, 'font-size': 9, 'text-anchor': 'middle', fill: '#7E76A0', 'font-family': 'Jua, sans-serif' }, '입력');
-    el(iG, 'circle', { cx: ib[0], cy: ib[1] + 3, r: 16, fill: 'transparent' });
-    const mb = P(o, x + 39.2, y + 11, 38.7);
+    el(iG, 'rect', { x: ib[0] - 11, y: ib[1] - 6, width: 22, height: 12, rx: 6, fill: '#FFFFFF', stroke: '#A9A1C2', 'stroke-width': 1.4 });
+    el(iG, 'text', { x: ib[0], y: ib[1] + 3.6, 'font-size': 9, 'text-anchor': 'middle', fill: '#6E6A82', 'font-family': 'Jua, sans-serif' }, '입력');
+    el(iG, 'circle', { cx: ib[0], cy: ib[1], r: 17, fill: 'transparent' });
+    const mb = P(o, x + 38.2, y + 11.6, 36.6);
     const mG2 = g(svg, { 'data-hot': 'monPower', 'data-look': 'monLed', class: 'hot' });
-    el(mG2, 'circle', { cx: mb[0], cy: mb[1] + 2, r: 5.4, fill: d.monLed === 'off' ? '#9F99B3' : '#4CD69A', stroke: '#fff', 'stroke-width': 1.6, class: d.monLed === 'blink' ? 'blink' : null });
-    el(mG2, 'circle', { cx: mb[0], cy: mb[1] + 2, r: 18, fill: 'transparent' });
+    el(mG2, 'circle', { cx: mb[0], cy: mb[1], r: 8, fill: '#FFFFFF', stroke: '#A9A1C2', 'stroke-width': 1.6 });
+    el(mG2, 'path', { d: `M${mb[0]} ${mb[1] - 4.6} v3.6 M${mb[0] - 3} ${mb[1] - 2.4} a4.2 4.2 0 1 0 6 0`, stroke: '#7E76A0', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' });
+    const ml = P(o, x + 41, y + 11.6, 36.6);
+    el(mG2, 'circle', { cx: ml[0], cy: ml[1], r: 3.2, fill: d.monLed === 'off' ? '#B8B2C8' : '#4CD69A', class: d.monLed === 'blink' ? 'blink' : null });
+    el(mG2, 'circle', { cx: mb[0] + 4, cy: mb[1] + 1, r: 18, fill: 'transparent' });
     // 학생
-    if (!opt.bare) { person(svg, o, 30, 56, opt.shirt || '#BCD9F2', '#6B4E3D'); person(svg, o, 46, 62, '#FF7A6B', '#4A4560'); }
+    if (!opt.bare) {
+      const pp = opt.ox ? [[30, 56], [46, 62]] : [[-12, 24], [-6, 36]];
+      person(svg, o, pp[0][0], pp[0][1], opt.shirt || '#BCD9F2', '#6B4E3D'); person(svg, o, pp[1][0], pp[1][1], '#FF7A6B', '#4A4560');
+    }
 
     return {
-      monPower: [mb[0], mb[1] + 2], monInput: [ib[0], ib[1] + 3], pcPower: pb, tap: sw,
+      monPower: mb, monInput: ib, pcPower: pb, tap: sw,
       keyboard: P(o, x + 25, y + 24, 31.4), mouse: P(o, x + 41.7, y + 24.5, 31.6), screen: P(o, x + 27, y + 11, 47)
     };
   }
@@ -143,7 +150,7 @@
 
   function drawBack(svg, st, d, mission) {
     const o = { ox: 820, oy: 616, k: 6.2 };
-    const o2 = { ox: 300, oy: 610, k: 3.8 };
+    const o2 = { ox: 440, oy: 600, k: 3.8 };
     const pos = {};
     // 바닥 그림자
     shadow(svg, o, 0, 0, 44, 20, 46, 0.12);
@@ -156,7 +163,7 @@
     const mon = P(om, 7, 5, 16);
     el(svg, 'text', { x: mon[0] - 30, y: mon[1] - 80, 'font-size': 15, 'text-anchor': 'middle', 'font-family': 'Jua, sans-serif', fill: '#8B84A3' }, '모니터 뒤');
     // 책상 위 키보드·마우스 표시
-    el(svg, 'text', { x: 720, y: 74, 'font-size': 15, 'text-anchor': 'middle', 'font-family': 'Jua, sans-serif', fill: '#8B84A3' }, '⌨️ 🖱️ 책상 위에서 내려옴');
+    el(svg, 'text', { x: 720, y: 150, 'font-size': 15, 'text-anchor': 'middle', 'font-family': 'Jua, sans-serif', fill: '#8B84A3' }, '⌨️ 🖱️ 책상 위에서 내려옴');
     // 본체
     box(svg, o, 0, 0, 0, 44, 20, 74, '#E9E6F2', { left: '#F6F4FB', right: '#C6C0DA' });
     const F = faceY(svg, o, 0, 20, 74);
@@ -225,9 +232,9 @@
     // 선의 출발점
     const anchors = {
       hdmi: P(om, 8, 2, 14), dp: P(om, 10, 2, 14), monpower: P(om, 4, 2, 14),
-      mouse: [700, 90], keyboard: [740, 90], headset: [1190, 150], pcpower: pos.tap1
+      mouse: [700, 160], keyboard: [740, 160], headset: [1190, 150], pcpower: pos.tap1
     };
-    return { o, pos, anchors };
+    return { o, pos, anchors, sw };
   }
 
   // 플러그 모양 (끝부분)

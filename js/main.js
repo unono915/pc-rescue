@@ -135,7 +135,7 @@
     t.classList.toggle('fail', !res.ok);
     const stars = $('#r-stars'); stars.textContent = '';
     for (let i = 0; i < 3; i++) setTimeout(() => { stars.textContent += i < res.stars ? '⭐' : '☆'; if (i < res.stars) window.SND.play('star'); }, 250 + i * 260);
-    $('#r-stats').textContent = res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` : (res.failMsg || '');
+    $('#r-stats').textContent = res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
     $('#r-learn').innerHTML = '🧠 <b>기억하기</b><br>' + res.mission.learn;
     $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : '아직 안 됐어요… 다시 봐 주세요!'}”`;
     const list = MISSIONS[res.zone.id];

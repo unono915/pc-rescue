@@ -96,7 +96,7 @@ button{font:inherit;color:inherit}
 .hold{position:absolute;display:none;pointer-events:none;z-index:6;flex-direction:column;align-items:center;font-family:var(--font-title);font-size:14px;color:var(--coralD);transform:translate(-50%,-50%)}
 .hold-bg{fill:rgba(255,255,255,.7);stroke:#F1E9DF;stroke-width:6}
 .hold-fg{fill:none;stroke:var(--coral);stroke-width:6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:32px 32px;stroke-dasharray:163.4;stroke-dashoffset:163.4}
-.back-help{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:none;z-index:3}
+.back-help{position:absolute;left:28px;bottom:30px;display:none;z-index:3;font-size:15px}
 .hot{cursor:pointer}
 .hot:hover{filter:brightness(1.06) drop-shadow(0 0 6px rgba(255,122,107,.55))}
 [data-cable]{cursor:grab}
