@@ -152,3 +152,96 @@ button{font:inherit;color:inherit}
 #toast.bad{background:var(--coralD)}
 .tool.pulse-btn{animation:btnpulse 1s ease-in-out infinite;box-shadow:0 0 0 4px rgba(255,122,107,.45)}
 @keyframes btnpulse{50%{box-shadow:0 0 0 10px rgba(255,122,107,0)}}
+
+/* 훈련소 */
+#drill{position:absolute;left:384px;top:74px;display:none;flex-direction:column;align-items:center;z-index:2}
+#scr-mission.drill #drill{display:flex}
+#scr-mission.drill #t-front,#scr-mission.drill #t-back{display:none}
+#scr-mission.drill .coach{left:28px;right:auto;top:auto;bottom:92px;width:330px}
+.drill-screen{width:868px;height:560px;border:14px solid #5A5670;border-radius:16px;position:relative;overflow:hidden;background:linear-gradient(135deg,#CDEBFF,#E9E0FF);box-shadow:0 18px 44px rgba(61,58,79,.25)}
+.drill-stand{width:130px;height:34px;background:#CFC8E0;clip-path:polygon(30% 0,70% 0,100% 100%,0 100%)}
+.tr-goal{font-size:17px;line-height:1.8}
+.tr-sub{font-size:14px;color:var(--ink2);line-height:1.5;margin-top:4px}
+.mouse-dia{display:flex;align-items:center;gap:12px;margin-top:8px}
+.mouse-dia svg path,.mouse-dia svg rect{transition:fill .12s}
+.mouse-dia .lit{fill:var(--coral)!important}
+.md-say{font-family:var(--font-title);font-size:18px;color:var(--coralD)}
+.hint-glow{outline:4px solid var(--coral)!important;outline-offset:3px;animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{outline-color:rgba(255,122,107,.25)}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{margin-left:-6px}75%{margin-left:6px}}
+/* 풍선 */
+.d-sky{position:absolute;inset:0;background:linear-gradient(180deg,#DDF0FF,#F6EEFF)}
+.balloon{position:absolute;left:0;top:0;width:76px;height:92px;border-radius:50% 50% 47% 47%;cursor:pointer;box-shadow:inset -10px -12px 0 rgba(0,0,0,.08),inset 10px 10px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
+.balloon .b-str{position:absolute;left:37px;top:92px;width:2px;height:46px;background:#A9A1C2}
+.balloon .b-tag{font-family:var(--font-title);font-size:15px;background:#fff;border-radius:10px;padding:3px 7px;color:var(--ink);pointer-events:none}
+.balloon.pop{animation:pop2 .26s ease-out forwards}
+@keyframes pop2{to{opacity:0;scale:1.6}}
+/* 바탕화면 */
+.d-desk{position:absolute;inset:0}
+.d-taskbar{position:absolute;left:0;right:0;bottom:0;height:42px;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.d-start{display:flex;align-items:center;gap:8px;font-family:var(--font-title);font-size:16px;background:#fff;border-radius:10px;padding:5px 12px}
+.d-start i{width:15px;height:15px;border-radius:50%;background:var(--coral)}
+.d-icon{position:absolute;width:96px;padding:6px 4px;text-align:center;font-size:14px;border-radius:10px;cursor:default;touch-action:none}
+.d-icon span{display:block;margin-top:4px;line-height:1.25;word-break:keep-all}
+.d-icon.sel{background:rgba(120,170,255,.28);outline:2px solid rgba(90,140,240,.5)}
+.d-icon.lift{opacity:.85;z-index:5;transform:scale(1.06)}
+.d-icon.drop{background:rgba(255,122,107,.25);outline:2px dashed var(--coral)}
+.d-icon i{display:block;margin:0 auto}
+.ic-folder{width:52px;height:40px;background:#F8D774;border-radius:4px 8px 8px 8px;position:relative;box-shadow:inset 0 -8px 0 #EFC24F}
+.ic-folder::before{content:"";position:absolute;left:0;top:-7px;width:22px;height:9px;background:#F8D774;border-radius:4px 4px 0 0}
+.ic-file{width:40px;height:50px;background:#fff;border-radius:4px;border:2px solid #C9C2DC;font-style:normal;font-size:10px;font-weight:bold;color:#6E6A82;display:flex!important;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.ic-file.png{border-color:#9ED9B8}.ic-file.hwp{border-color:#8EC5F0}
+.ic-trash{width:40px;height:48px;background:linear-gradient(#E9E5F2,#D6D0E2);border-radius:3px 3px 10px 10px;position:relative}
+.ic-trash::before{content:"";position:absolute;left:-5px;top:-6px;width:50px;height:7px;background:#BDB5D0;border-radius:4px}
+.d-icon.full .ic-trash{background:linear-gradient(#FFE3B8,#F9C9A8)}
+.d-win{position:absolute;left:190px;top:46px;width:470px;background:#fff;border-radius:10px;box-shadow:0 12px 30px rgba(61,58,79,.2);overflow:hidden}
+.d-win-title{display:flex;justify-content:space-between;align-items:center;background:#F3F0FA;padding:6px 6px 6px 12px;font-size:14px}
+.d-win-btns{display:flex;gap:4px}
+.d-win-btns b{width:34px;height:26px;display:grid;place-items:center;border-radius:6px;cursor:pointer;font-weight:normal}
+.d-win-btns b:hover{background:#E6E0F4}.d-win-btns b.x:hover{background:#FF7A6B;color:#fff}
+.d-win-body{padding:12px 14px;min-height:150px}
+.d-file{padding:7px 8px;font-size:15px;border-radius:6px}
+.d-spot{position:absolute;left:420px;top:180px;width:120px;height:90px;border:2px dashed transparent;border-radius:14px;display:grid;place-items:center;color:transparent;font-family:var(--font-title);pointer-events:none}
+.d-spot.hint-glow{color:var(--coralD);border-color:transparent}
+.d-menu{position:absolute;width:190px;background:#fff;border-radius:10px;box-shadow:0 10px 26px rgba(61,58,79,.25);padding:6px;font-size:15px;z-index:6}
+.d-menu > div:not(.d-sub){padding:8px 10px;border-radius:6px;cursor:default;display:flex;justify-content:space-between}
+.d-menu > div:not(.d-sub):hover{background:#F3F0FA}
+.d-menu hr{border:none;border-top:1px solid #EEE;margin:4px 6px}
+.d-menu em{font-style:normal;color:var(--ink2)}
+.d-sub{width:170px}
+.d-rename{width:92px;font:inherit;font-size:14px;text-align:center;border:2px solid #5A8CF0;border-radius:4px;margin-top:4px;padding:2px;-webkit-user-select:text;user-select:text}
+.d-letter{left:150px;top:24px;width:560px}
+.d-scroll{height:420px;overflow-y:scroll;padding:4px 26px 30px;font-size:17px;line-height:1.75}
+.d-scroll p{margin:0 0 70px}
+.d-scroll h3{font-family:var(--font-title);font-weight:normal;font-size:24px;margin:14px 0 30px}
+.d-key{background:#FFF6E0;border-radius:10px;padding:8px 10px}
+.d-quiz{background:#F2FAF6;border-radius:12px;padding:14px}
+.d-ans{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.d-ans button{border:none;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;box-shadow:0 2px 0 rgba(61,58,79,.12);font-size:15px}
+.d-ans button.right{background:#BFE6D6}.d-ans button.nope{background:#FFD9CF}
+/* 떨어지는 키 */
+.d-fall{position:absolute;left:0;right:0;top:0;height:292px;background:linear-gradient(180deg,#DDF0FF,#F6EEFF);overflow:hidden}
+.d-floor{position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#FFB4A8 0 18px,#FFD9CF 18px 36px)}
+.d-cap{position:absolute;left:0;top:0;min-width:58px;height:56px;padding:0 10px;background:#fff;border-radius:12px;box-shadow:0 5px 0 #C9C2DC;display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--font-title);font-size:24px}
+.d-cap.wide{font-size:19px}
+.d-cap small{font-size:15px;color:var(--ink2)}
+.d-cap.pop{animation:pop2 .26s ease-out forwards;background:#BFE6D6}
+.d-cap.miss{background:#FFD9CF;transition:opacity .4s;opacity:0}
+.kb{position:absolute}
+.kb-key{position:absolute;background:#fff;border-radius:6px;box-shadow:0 3px 0 #D6D0E2;display:flex;align-items:center;justify-content:center;gap:2px;line-height:1;text-align:center;color:var(--ink);white-space:nowrap;overflow:hidden}
+.kb-key small{font-size:.8em;color:var(--ink2)}
+.kb-key.press{background:#E6E0F4;transform:translateY(2px);box-shadow:0 1px 0 #D6D0E2}
+.kb-key.good{background:#BFE6D6}
+.kb-key.on{background:#FFF0C2}
+.kb-key.hint-glow{outline-width:3px;outline-offset:1px}
+/* 로그인 */
+.d-login{position:absolute;left:220px;top:14px;width:400px;background:#fff;border-radius:16px;box-shadow:0 10px 26px rgba(61,58,79,.15);padding:16px 22px}
+.d-login-h{font-family:var(--font-title);font-size:20px;margin-bottom:8px}
+.d-login label{display:block;font-size:14px;color:var(--ink2);margin-top:8px}
+.d-login label small{font-size:12px}
+.d-login input{display:block;width:100%;margin-top:4px;font:inherit;font-size:20px;letter-spacing:1px;padding:7px 10px;border:2px solid #D6D0E2;border-radius:10px;color:var(--ink);-webkit-user-select:text;user-select:text}
+.d-login input:focus{outline:none;border-color:var(--coral)}
+.d-login button{margin-top:12px;width:100%;border:none;background:var(--coral);color:#fff;font-family:var(--font-title);font-size:19px;padding:9px;border-radius:12px;cursor:pointer}
+.d-caps{display:none;margin-top:8px;font-size:14px;color:#A06A00;background:#FFF0C2;border-radius:8px;padding:5px 8px}
+.d-caps.on{display:block}

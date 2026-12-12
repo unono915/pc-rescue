@@ -6,7 +6,8 @@
   'use strict';
 
   const ZONES = [
-    { id: 'train', name: '훈련소', icon: '🎯', sub: '마우스·키보드', color: '#FFD9CF', ready: false },
+    { id: 'train', name: '훈련소', icon: '🎯', sub: '마우스·키보드', color: '#FFD9CF', ready: true,
+      desc: '출동 전 기초 훈련! 왼쪽·오른쪽 클릭, 더블클릭, 끌기, 휠, 그리고 키보드를 직접 써 봐요.' },
     { id: 'power', name: '전원실', icon: '⚡', sub: '켜기·끄기', color: '#FFF0C2', ready: true,
       desc: '본체와 모니터, 멀티탭. 불빛을 살펴보고 알맞은 버튼을 눌러요.' },
     { id: 'connect', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
@@ -20,6 +21,74 @@
   const desktop = (st, d) => d.screen === 'desktop';
 
   const MISSIONS = {
+    // 훈련소: drill 은 js/train.js 의 훈련 종류. 화면 안에서 직접 해 보고 별을 받는다.
+    train: [
+      {
+        id: 'train-1', drill: 'balloonL', mouse: true, skill: '왼쪽 클릭', student: '도윤', role: '1학년 동생', face: '🧒', faceBg: '#FFE3B8',
+        call: '선배, 마우스 버튼이 두 개던데\n뭘 눌러요?', init: {}, time: 60,
+        hints: [{ text: '풍선 위에 화살표를 올리고 <b>왼쪽 버튼</b>을 딸깍! 검지 손가락이 왼쪽 버튼 위에 있어요.' },
+                { text: '반짝이는 풍선을 왼쪽 버튼으로 눌러 보세요.' }],
+        learn: '<b>왼쪽 버튼</b>은 “이거!” 하고 <b>고르고 누를 때</b> 써요.<br>검지는 왼쪽, 중지는 오른쪽 버튼 위에 둬요.',
+        thanks: '아하, 거의 다 왼쪽 버튼이구나!'
+      },
+      {
+        id: 'train-2', drill: 'balloonLR', mouse: true, skill: '왼쪽·오른쪽', student: '서아', role: '1학년 동생', face: '👧', faceBg: '#DCEBFA',
+        call: '오른쪽 버튼은 언제 눌러요?\n둘이 뭐가 달라요?', init: {}, time: 75,
+        hints: [{ text: '풍선에 <b>◀ 왼쪽</b>이 적혀 있으면 왼쪽 버튼, <b>오른쪽 ▶</b>이면 오른쪽 버튼으로 눌러요.' },
+                { text: '반짝이는 풍선의 글자를 읽고, 그 버튼으로 눌러 보세요. 오른쪽 버튼은 중지 손가락!' }],
+        learn: '왼쪽 = <b>고르기·누르기</b>, 오른쪽 = <b>메뉴 열기</b>.<br>오른쪽 버튼을 누르면 “여기서 뭘 할까?” 메뉴가 떠요.',
+        thanks: '오른쪽은 메뉴! 이제 안 헷갈려요.'
+      },
+      {
+        id: 'train-3', drill: 'dblclick', mouse: true, skill: '더블클릭', student: '하준', role: '같은 반 친구', face: '🧑‍🎓', faceBg: '#E6F5EE',
+        call: '숙제 폴더를 눌렀는데\n파랗게만 되고 안 열려요!', init: {}, time: 75,
+        hints: [{ text: '폴더는 <b>왼쪽 버튼을 빠르게 두 번</b> 눌러야 열려요. 딸깍딸깍!' },
+                { text: '반짝이는 곳을 쉬지 말고 빠르게 두 번 눌러 보세요.' }],
+        learn: '폴더·아이콘은 <b>왼쪽 버튼 두 번 빠르게(더블클릭)</b>로 열어요.<br>한 번만 누르면 <b>고르기</b>만 돼요. 창은 오른쪽 위 <b>✕</b>로 닫아요.',
+        thanks: '딸깍딸깍! 빨리 두 번이었구나.'
+      },
+      {
+        id: 'train-4', drill: 'rightclick', mouse: true, skill: '오른쪽 클릭 메뉴', student: '민지', role: '모둠장', face: '👩‍🎓', faceBg: '#ECE6FA',
+        call: '모둠 과제 모을 새 폴더를\n만들어야 하는데 어떻게 해요?', init: {}, time: 100,
+        hints: [{ text: '아이콘이 없는 <b>빈 곳</b>에서 <b>오른쪽 버튼</b>을 눌러 메뉴를 열어요.' },
+                { text: '반짝이는 곳을 따라가요: 빈 곳 오른쪽 클릭 → 새로 만들기 → 폴더 → 이름 쓰고 Enter.' }],
+        learn: '빈 곳에서 <b>오른쪽 클릭</b> → <b>새로 만들기 → 폴더</b>.<br>새 폴더 이름이 파랗게 골라져 있을 때 바로 쓰고 <b>Enter</b>.',
+        thanks: '모둠과제 폴더 생겼다! 고마워요.'
+      },
+      {
+        id: 'train-5', drill: 'drag', mouse: true, skill: '끌어서 놓기', student: '지안', role: '같은 반 친구', face: '🧑', faceBg: '#FFF0C2',
+        call: '바탕화면이 너무 지저분해요.\n필요 없는 파일 좀 치워 줘요!', init: {}, time: 90,
+        hints: [{ text: '파일 위에서 <b>왼쪽 버튼을 꾹 누른 채</b> 휴지통까지 옮기고, 그 위에서 손을 떼요.' },
+                { text: '반짝이는 파일을 꾹 누른 채로, 반짝이는 휴지통까지 끌어 보세요.' }],
+        learn: '<b>끌어서 놓기</b>: 왼쪽 버튼을 <b>꾹 누른 채</b> 옮기고, 놓을 곳에서 손을 떼요.<br>휴지통에 버린 파일은 다시 꺼낼 수도 있어요.',
+        thanks: '와, 바탕화면이 깔끔해졌어요!'
+      },
+      {
+        id: 'train-6', drill: 'wheel', mouse: true, skill: '휠(스크롤)', student: '은우', role: '같은 반 친구', face: '🧒', faceBg: '#FFE3EC',
+        call: '가정통신문 끝에 문제가 있대요.\n근데 아래가 안 보여요!', init: {}, time: 90,
+        hints: [{ text: '마우스 가운데 <b>바퀴(휠)</b>를 손가락으로 굴리면 글이 위아래로 움직여요.' },
+                { text: '반짝이는 곳 위에 화살표를 두고 휠을 굴려 보세요. 답이 기억 안 나면 위로 굴려요.' }],
+        learn: '마우스 가운데 <b>휠</b>을 굴리면 화면이 <b>위아래로</b> 움직여요.<br>오른쪽 <b>스크롤바</b>를 끌어도 돼요.',
+        thanks: '도시락과 물! 덕분에 알았어요.'
+      },
+      {
+        id: 'train-7', drill: 'keys', skill: '키 찾기', student: '시우', role: '같은 반 친구', face: '🧑‍🎓', faceBg: '#DCEBFA',
+        call: '키보드에서 Enter랑 Space가\n어디 있는지 모르겠어요…', init: {}, time: 120, maxWrong: 5,
+        failMsg: '키를 다섯 번 놓쳤어요. 아래 키보드 그림에서 자리를 먼저 찾아보고 다시!',
+        hints: [{ text: '떨어지는 키를 아래 키보드 그림에서 찾아보세요. 가장 긴 키가 <b>Space</b>, 오른쪽 큰 키가 <b>Enter</b>예요.' },
+                { text: '키보드 그림에서 반짝이는 키를 진짜 키보드에서 찾아 눌러요.' }],
+        learn: '<b>Space</b>는 띄어쓰기, <b>Enter</b>는 줄 바꾸기·확인, <b>Backspace</b>는 왼쪽 글자 지우기.<br>글자 키에는 <b>영어와 한글</b>이 함께 적혀 있어요.',
+        thanks: '이제 Enter 찾는 데 1초!'
+      },
+      {
+        id: 'train-8', drill: 'login', skill: '한/영·Shift', student: '예준', role: '같은 반 친구', face: '👦', faceBg: '#E6F5EE',
+        call: '아이디를 쳤는데\n‘ㅗ뭄2026’ 이렇게 나와요 😵', init: {}, time: 120,
+        hints: [{ text: '이상한 한글이 나오면 <b>[한/영]</b> 키를 한 번! 대문자 G 와 느낌표 ! 는 <b>Shift</b>를 누른 채로 눌러요.' },
+                { text: '반짝이는 칸과 키를 보세요. 한/영으로 영어로 바꾸고, Shift 를 누른 채 g 와 1 을 눌러요.' }],
+        learn: '한글이 써지면 <b>[한/영]</b> 키로 바꿔요. 대문자만 나오면 <b>Caps Lock</b>을 꺼요.<br>대문자·기호 하나만 쓸 땐 <b>Shift</b>를 누른 채로.',
+        thanks: '로그인 됐어요! 한/영 키였구나.'
+      }
+    ],
     power: [
       {
         id: 'power-1', student: '민준', seat: 3, face: '🧑‍🎓', faceBg: '#BCD9F2',

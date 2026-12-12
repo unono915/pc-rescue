@@ -14,11 +14,12 @@
   const zoneMax = (z) => (MISSIONS[z] || []).length * 3;
   const totalStars = () => ZONES.reduce((a, z) => a + zoneStars(z.id), 0);
   const totalMax = () => ZONES.reduce((a, z) => a + zoneMax(z.id), 0);
+  // 열린 구역의 별 전체에 대한 비율로 등급을 매긴다 (구역이 늘어도 그대로)
   function rank() {
-    const t = totalStars();
-    if (t >= 34) return '👑 구조대장';
-    if (t >= 22) return '🏅 베테랑 대원';
-    if (t >= 10) return '🎖️ 정식 대원';
+    const r = totalStars() / Math.max(1, totalMax());
+    if (r >= 0.85) return '👑 구조대장';
+    if (r >= 0.55) return '🏅 베테랑 대원';
+    if (r >= 0.25) return '🎖️ 정식 대원';
     return '🔰 견습 대원';
   }
   const unlocked = (zoneId, i) => i === 0 || starsOf(MISSIONS[zoneId][i - 1].id) > 0;
@@ -46,10 +47,10 @@
     $('#title-rank').style.display = totalStars() > 0 ? 'inline-flex' : 'none';
   }
   $('#btn-start').addEventListener('click', () => { window.SND.play('click'); goMap(); });
-  $('#btn-train').addEventListener('click', () => { window.SND.play('dud'); window.MISSION.toast('훈련소는 곧 열려요! 지금은 전원실·연결실부터 출동해요.'); });
+  $('#btn-train').addEventListener('click', () => { window.SND.play('click'); goZone('train'); });
 
   /* ---------- 지도 ---------- */
-  let selected = 'power';
+  let selected = 'train';
   function goMap() {
     show('scr-map');
     $('#map-rank').textContent = rank();
@@ -77,7 +78,7 @@
         <button class="btn coral small" id="zone-go">들어가기</button></div>`;
       $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
     } else {
-      card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.sub} — 다음 업데이트에서 열려요.<br>지금은 ⚡ 전원실과 🔌 연결실에 출동할 수 있어요.</p>`;
+      card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.sub} — 다음 업데이트에서 열려요.<br>지금은 ${ZONES.filter(x => x.ready).map(x => x.icon + ' ' + x.name).join(', ')}에 갈 수 있어요.</p>`;
     }
   }
   function pickZone(id) {
@@ -104,7 +105,7 @@
       const b = document.createElement('button');
       b.className = 'mcard' + (open ? '' : ' lock');
       const s = starsOf(m.id);
-      b.innerHTML = `<div class="num">출동 ${i + 1}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
+      b.innerHTML = `<div class="num">${m.drill ? '훈련' : '출동'} ${i + 1}${m.skill ? ' · ' + m.skill : ''}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
         <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : '앞 출동을 해결하면 열려요'}</div>
         <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</div>`;
       b.addEventListener('click', () => { if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
@@ -129,24 +130,25 @@
     show('scr-result');
     const st = res.st, d = window.SIM.derive(st);
     window.SCREENS.drawResult($('#svg-result'), st, d);
-    $('#r-where').textContent = `${res.zone.icon} ${res.zone.name} · 출동 ${res.idx + 1} ${res.ok ? '완료' : ''}`;
+    $('#r-where').textContent = `${res.zone.icon} ${res.zone.name} · ${res.mission.drill ? '훈련' : '출동'} ${res.idx + 1} ${res.ok ? '완료' : ''}`;
     const t = $('#r-title');
-    t.textContent = res.ok ? '딸깍! 해결!' : (res.gaveUp ? '수리 기사님 호출…' : '앗, 이런!');
+    t.textContent = res.ok ? (res.mission.drill ? '훈련 통과!' : '딸깍! 해결!') : (res.gaveUp ? (res.mission.drill ? '잠깐 쉬어 가요' : '수리 기사님 호출…') : '앗, 이런!');
     t.classList.toggle('fail', !res.ok);
     const stars = $('#r-stars'); stars.textContent = '';
     for (let i = 0; i < 3; i++) setTimeout(() => { stars.textContent += i < res.stars ? '⭐' : '☆'; if (i < res.stars) window.SND.play('star'); }, 250 + i * 260);
-    $('#r-stats').textContent = res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
+    $('#r-stats').textContent = res.ok && res.mission.drill ? `${res.elapsed}초 · 헛손질 ${res.wrong}번` : res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
     $('#r-learn').innerHTML = '🧠 <b>기억하기</b><br>' + res.mission.learn;
     $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : '아직 안 됐어요… 다시 봐 주세요!'}”`;
     const list = MISSIONS[res.zone.id];
     const hasNext = res.ok && res.idx + 1 < list.length;
     const nb = $('#r-next');
-    nb.textContent = hasNext ? '다음 출동 ▶' : (res.ok ? '구역 목록 ▶' : '구역 목록');
+    nb.textContent = hasNext ? (res.mission.drill ? '다음 훈련 ▶' : '다음 출동 ▶') : (res.ok ? '구역 목록 ▶' : '구역 목록');
     nb.onclick = () => { if (hasNext) startMission(res.zone.id, res.idx + 1); else goZone(res.zone.id); };
   }
   $('#r-retry').addEventListener('click', () => { if (lastRes) startMission(lastRes.zone.id, lastRes.idx); });
 
   window.MISSION.bind();
+  window.TRAIN.bind();
   window.__app = { goMap, goZone, startMission, save: () => save };
 
   // 주소로 바로 가기: ?go=power-3 (수업 시간에 특정 출동 열기)

@@ -23,14 +23,18 @@
 
   function start(zone, mission, idx, endCb) {
     onEnd = endCb;
+    if (window.TRAIN) window.TRAIN.stop();
     const st = SIM.create(mission.init);
     M = { zone, m: mission, idx, st, view: 'front', wrong: 0, hintLevel: 0, pointerHint: false,
       patience: 1, t0: performance.now(), lastAct: performance.now(), looks: new Map(), done: false,
-      lastScreen: null, drag: null, hold: null, target: null, gaveUp: false };
+      lastScreen: null, drag: null, hold: null, target: null, gaveUp: false, drill: !!mission.drill };
+    $('#scr-mission').classList.toggle('drill', M.drill);
+    $('#t-giveup').textContent = M.drill ? '🏳️ 그만하기' : '🧰 수리 맡기기';
+    $('#m-looks-h').textContent = '🔍 살펴본 것';
     // 호출 카드
-    $('#m-where').textContent = `${zone.icon} ${zone.name} · 출동 ${idx + 1}`;
+    $('#m-where').textContent = `${zone.icon} ${zone.name} · ${mission.drill ? '훈련' : '출동'} ${idx + 1}`;
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
-      <div><div class="title" style="font-size:20px">${mission.student} (${mission.seat}번 자리)</div><div class="muted">방금 출동 요청</div></div></div>
+      <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
       <div class="say">“${mission.call}”</div>`;
     $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div>';
     $('#m-wrong').textContent = '✋ 0';
@@ -39,6 +43,7 @@
     $('#t-hint').disabled = false;
     setView('front');
     // 구역 첫 출동에서는 처음부터 살펴보기 안내
+    if (M.drill) window.TRAIN.start(mission, drillCtx());
     if (idx === 0) showHint(0, true);
     cancelAnimationFrame(raf);
     let last = performance.now();
@@ -66,7 +71,7 @@
     raf = requestAnimationFrame(loop);
   }
 
-  function stop() { if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); }
+  function stop() { if (window.TRAIN) window.TRAIN.stop(); if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); }
 
   function setView(v) {
     if (!M) return;
@@ -83,6 +88,7 @@
     const s = svg();
     while (s.firstChild) s.removeChild(s.firstChild);
     defs(s);
+    if (M.drill) { window.SCREENS.drawZoneBg(s); M.hotPos = {}; return; }
     const d = SIM.derive(M.st);
     if (M.view === 'front') {
       M.hotPos = ART.drawFront(s, M.st, d, { shirt: M.m.faceBg });
@@ -157,7 +163,7 @@
   }
 
   function check() {
-    if (!M || M.done) return;
+    if (!M || M.done || M.drill) return;
     const d = SIM.derive(M.st);
     const failMsg = M.m.fail && M.m.fail(M.st);
     if (failMsg && (!M.m.doneWhen || M.m.doneWhen(M.st) || M.st.lostWork)) return finish(false, failMsg);
@@ -168,6 +174,7 @@
   function finish(ok, failMsg) {
     if (M.done) return;
     M.done = true;
+    if (M.drill) window.TRAIN.stop();
     $('#m-hold').style.display = 'none';
     const elapsed = Math.round((performance.now() - M.t0) / 1000);
     let stars = 0;
@@ -176,7 +183,7 @@
       if (M.wrong >= 1) stars--;
       if (M.wrong >= 3) stars--;
       if (M.pointerHint) stars--;
-      if (M.looks.size === 0) stars--; // 살펴보지 않고 바로 고치면 별 하나 덜
+      if (!M.drill && M.looks.size === 0) stars--; // 살펴보지 않고 바로 고치면 별 하나 덜
       if (M.patience <= 0) stars--;
       stars = Math.max(1, stars);
     }
@@ -185,12 +192,32 @@
     if (ok) window.SND.play('success');
   }
 
+  // 훈련소 훈련이 출동 틀(헛손질·힌트·별·결과)과 주고받는 통로
+  function drillCtx() {
+    const mine = M;
+    const alive = () => M === mine && !M.done;
+    return {
+      ok(msg, sfx) { if (!alive()) return; M.lastAct = performance.now(); window.SND.play(sfx || 'click'); if (msg) toast(msg); },
+      wrong(msg) {
+        if (!alive()) return;
+        M.lastAct = performance.now(); M.wrong++; $('#m-wrong').textContent = '✋ ' + M.wrong;
+        window.SND.play('wrong'); toast(msg, true);
+        if (M.m.maxWrong && M.wrong >= M.m.maxWrong) finish(false, M.m.failMsg);
+      },
+      tip(msg) { if (!alive()) return; M.lastAct = performance.now(); window.SND.play('look'); toast(msg); },
+      touch() { if (alive()) M.lastAct = performance.now(); },
+      win() { if (alive()) finish(true); },
+      fail(msg) { if (alive()) finish(false, msg); }
+    };
+  }
+
   function showHint(level, quiet) {
     const h = M.m.hints[Math.min(level, M.m.hints.length - 1)];
     M.hintLevel = Math.max(M.hintLevel, level + 1);
     $('#m-coach-text').innerHTML = h.text;
     $('#m-coach').classList.add('on');
-    if (level >= 1) {
+    if (level >= 1 && M.drill) { M.pointerHint = true; window.TRAIN.point(); }
+    else if (level >= 1) {
       M.pointerHint = true; M.target = h.target || null;
       $('#t-back').classList.toggle('pulse-btn', h.target === 'viewBack' && M.view !== 'back');
       if (h.target === 'screen' && M.view !== 'front') setView('front'); else render();
@@ -331,7 +358,7 @@
 
     // 진짜 키보드: 잠든 컴퓨터 깨우기, 크게 본 화면에서 Ctrl+S
     window.addEventListener('keydown', (e) => {
-      if (!M || M.done || !$('#scr-mission').classList.contains('on')) return;
+      if (!M || M.done || M.drill || !$('#scr-mission').classList.contains('on')) return;
       if ($('#os').classList.contains('on')) {
         if (e.key === 'Escape') { closeOS(); return; }
         if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (M.st.unsaved) { doAct('save'); toast('Ctrl+S 로 저장했어요! 👍'); } }
@@ -346,7 +373,7 @@
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
       M.gaveUp = true;
-      finish(false, '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
+      finish(false, M.drill ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
     });
 
     // 크게 본 화면

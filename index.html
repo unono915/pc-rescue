@@ -7,7 +7,7 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <div id="wrap">
@@ -70,7 +70,7 @@
         </div>
       </div>
       <div class="card call-card" id="m-call"></div>
-      <div class="card look-card"><div class="title h3">🔍 살펴본 것</div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
+      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
       <div class="toolbar">
         <button class="chip tool on" id="t-front">🖥️ 앞에서 보기</button>
         <button class="chip tool" id="t-back">🔌 뒤에서 보기</button>
@@ -80,6 +80,8 @@
       <div class="card coach" id="m-coach"><div class="title coach-h">💡 구조대 팁</div><div id="m-coach-text"></div></div>
       <div class="tip" id="m-tip"></div>
       <div class="hold" id="m-hold"><svg width="64" height="64"><circle cx="32" cy="32" r="26" class="hold-bg"/><circle cx="32" cy="32" r="26" class="hold-fg" id="m-hold-fg"/></svg><span>꾹…</span></div>
+      <!-- 훈련소: 크게 그린 모니터 -->
+      <div id="drill"><div class="drill-screen" id="drill-screen"></div><div class="drill-stand"></div></div>
       <div class="back-help chip" id="m-backhelp">선 끝을 끌어서 알맞은 구멍에 놓으세요</div>
 
       <!-- 크게 본 화면 -->
@@ -140,13 +142,14 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=6"></script>
-<script src="js/sim.js?v=6"></script>
-<script src="js/missions.js?v=6"></script>
-<script src="js/art.js?v=6"></script>
-<script src="js/sound.js?v=6"></script>
-<script src="js/screens.js?v=6"></script>
-<script src="js/mission.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/iso.js?v=11"></script>
+<script src="js/sim.js?v=11"></script>
+<script src="js/missions.js?v=11"></script>
+<script src="js/art.js?v=11"></script>
+<script src="js/sound.js?v=11"></script>
+<script src="js/screens.js?v=11"></script>
+<script src="js/train.js?v=11"></script>
+<script src="js/mission.js?v=11"></script>
+<script src="js/main.js?v=11"></script>
 </body>
 </html>
