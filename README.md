@@ -9,7 +9,8 @@
 
 - 대상: 중학생 (초등 고학년~고등학생도 가능)
 - 환경: 데스크톱 브라우저, 마우스와 키보드
-- 설치 없음: `index.html`을 열면 바로 실행됩니다. 기록은 그 브라우저에만 저장됩니다.
+- 설치 없음: `index.html`을 열면 바로 실행됩니다. 인터넷 연결이 없어도 됩니다(직접 연 파일은 브라우저에 따라 글꼴이 기본 글꼴로 보일 수 있습니다).
+- 기록: 별과 종합 출동 최고 기록은 그 브라우저에만 저장되고 어디로도 보내지 않습니다. 컴퓨터실에서는 지도 화면 오른쪽 위 🗑️ 로 지울 수 있습니다. → [개인정보 안내](https://unono915.github.io/pc-rescue/privacy.html)
 
 ## 구역
 
@@ -25,5 +26,12 @@
 
 기획은 [design/concept.md](design/concept.md)에 있습니다.
 
-## 라이선스
-코드와 그림은 이 저장소에서 직접 만들었습니다. 글꼴(Jua, Gowun Dodum)은 SIL Open Font License로 Google Fonts에서 불러옵니다.
+## 저작권과 이용 범위
+
+코드, 그림, 글(출동 이야기·힌트)은 글꼴을 빼고 모두 [CC BY-NC-SA 4.0](LICENSE) 을 따릅니다. 출처를 밝히면 수업에서 쓰고, 고쳐서 나눌 수 있습니다. 비영리로만, 고친 것도 같은 조건으로 나눠 주세요.
+
+출처 표시 예: `딸깍! PC 구조대 (https://unono915.github.io/pc-rescue/), CC BY-NC-SA 4.0`
+
+함께 들어 있는 글꼴 Jua, Gowun Dodum 은 각자의 SIL Open Font License 1.1 을 따릅니다([fonts/](fonts/)). 이 게임에 쓰는 글자만 남긴 woff2 이며, 게임 글을 고쳐 새 글자가 생기면 `tools/subset-fonts.py` 로 다시 만듭니다.
+
+자세한 내용: [저작권·이용 범위·출처](https://unono915.github.io/pc-rescue/license.html)

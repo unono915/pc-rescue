@@ -1,3 +1,6 @@
+/* 글꼴: 이 저장소에 들어 있는 OFL 글꼴 (외부 요청 없음). 고지는 fonts/OFL-*.txt, license.html */
+@font-face{font-family:"Jua";src:url("../fonts/Jua-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Gowun Dodum";src:url("../fonts/GowunDodum-Regular.woff2") format("woff2");font-display:swap}
 :root{
   --cream:#FBF6EF; --paper:#FFFDF9; --ink:#3D3A4F; --ink2:#6E6A82;
   --coral:#FF7A6B; --coralD:#E85F51; --mint:#BFE6D6; --sky:#BCD9F2; --lilac:#D8CEF2; --butter:#F8E3A3; --peach:#F9D3C0;
@@ -42,6 +45,13 @@ button{font:inherit;color:inherit}
 
 /* 타이틀 */
 .title-copy{position:absolute;left:96px;top:150px;width:620px}
+/* 사이트 하단: 이용 범위와 정책 링크 (타이틀·지도) */
+.site-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;text-align:center;font-size:14px;color:var(--ink2);z-index:6;pointer-events:none;padding:3px 14px;border-radius:999px;background:rgba(255,253,250,.78)}
+.site-foot > *{pointer-events:auto}
+.site-foot a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px;padding:4px 2px;border-radius:6px;-webkit-user-select:text;user-select:text}
+.site-foot a:hover{color:var(--ink)}
+.site-foot a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.site-foot .sep{margin:0 8px;opacity:.6}
 .title.big{font-size:96px;line-height:1;letter-spacing:-2px;margin:18px 0 0}
 .lead{font-size:22px;line-height:1.6;color:var(--ink2);margin:26px 0 34px}
 .rank-chip{position:absolute;left:96px;bottom:40px}
