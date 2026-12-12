@@ -7,7 +7,7 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 <div id="wrap">
@@ -70,10 +70,11 @@
         </div>
       </div>
       <div class="card call-card" id="m-call"></div>
-      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
+      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div class="netpath" id="m-path"></div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
       <div class="toolbar">
         <button class="chip tool on" id="t-front">🖥️ 앞에서 보기</button>
         <button class="chip tool" id="t-back">🔌 뒤에서 보기</button>
+        <button class="chip tool" id="t-tell">🙋 선생님께 알리기</button>
         <button class="chip tool" id="t-hint">💡 힌트</button>
         <button class="chip tool" id="t-giveup">🧰 수리 맡기기</button>
       </div>
@@ -82,6 +83,12 @@
       <div class="hold" id="m-hold"><svg width="64" height="64"><circle cx="32" cy="32" r="26" class="hold-bg"/><circle cx="32" cy="32" r="26" class="hold-fg" id="m-hold-fg"/></svg><span>꾹…</span></div>
       <!-- 훈련소: 크게 그린 모니터 -->
       <div id="drill"><div class="drill-screen" id="drill-screen"></div><div class="drill-stand"></div></div>
+      <!-- 인터넷 상황실: 말 바로잡기 -->
+      <div class="quiz" id="m-quiz"><div class="card quiz-card">
+        <div class="title quiz-h">🔤 말 바로잡기</div>
+        <p id="m-quiz-q"></p>
+        <div class="quiz-opts" id="m-quiz-opts"></div>
+      </div></div>
       <div class="back-help chip" id="m-backhelp">선 끝을 끌어서 알맞은 구멍에 놓으세요</div>
 
       <!-- 크게 본 화면 -->
@@ -91,7 +98,19 @@
             <div class="os-icons">
               <div class="os-icon"><span style="background:#FFC4BC"></span>내 PC</div>
               <div class="os-icon"><span style="background:#BFE6D6"></span>휴지통</div>
-              <div class="os-icon"><span style="background:#F8E3A3"></span><b id="os-docname">감상문</b></div>
+              <div class="os-icon doc-only"><span style="background:#F8E3A3"></span><b id="os-docname">감상문</b></div>
+              <div class="os-icon net-only os-bricon" id="os-bricon" title="두 번 빠르게 눌러 열기"><span style="background:#BCD9F2">🌐</span>브라우저</div>
+            </div>
+            <div class="os-browser net-only" id="os-browser">
+              <div class="os-win-title"><span id="os-btitle">브라우저</span><span><span class="muted">— ▢</span> <button class="os-x" id="os-bclose" title="브라우저 닫기">✕</button></span></div>
+              <div class="os-bbar"><button class="os-reload" id="os-reload" title="새로고침 (F5)">↻</button><div class="os-url" id="os-url"></div></div>
+              <div class="os-marks" id="os-marks"></div>
+              <div class="os-page" id="os-page"></div>
+            </div>
+            <div class="os-netfly" id="os-netfly">
+              <div class="title">네트워크</div>
+              <div class="os-netstat" id="os-netstat"></div>
+              <div class="os-togs" id="os-togs"><button class="os-tog" id="os-twifi">📶<br>와이파이</button><button class="os-tog" id="os-tair">✈️<br>비행기 모드</button></div>
             </div>
             <div class="os-win" id="os-doc">
               <div class="os-win-title"><span id="os-doctitle">감상문.txt — 메모장</span><span>— ▢ ✕</span></div>
@@ -100,7 +119,7 @@
             </div>
             <div class="os-start" id="os-start">
               <div class="os-start-user">🧑‍🎓 학생</div>
-              <div class="os-start-apps"><span>📝 메모장</span><span>🌐 브라우저</span><span>🧮 계산기</span><span>🎨 그림판</span></div>
+              <div class="os-start-apps"><span>📝 메모장</span><span class="os-app" id="os-sbrowser">🌐 브라우저</span><span>🧮 계산기</span><span>🎨 그림판</span></div>
               <div class="os-start-foot"><button id="os-power" class="os-power">⏻ 전원</button></div>
               <div class="os-power-menu" id="os-power-menu">
                 <button data-os="sleepMenu">🌙 절전</button>
@@ -113,7 +132,8 @@
               <p>감상문.txt 의 변경 내용을 저장할까요?</p>
               <div class="row"><button data-dlg="save">저장</button><button data-dlg="nosave">저장 안 함</button><button data-dlg="cancel">취소</button></div>
             </div>
-            <div class="os-taskbar"><button class="os-startbtn" id="os-startbtn"><span></span>시작</button><span class="os-clock">🔊 3:20</span></div>
+            <div class="os-taskbar"><div class="os-tbl"><button class="os-startbtn" id="os-startbtn"><span></span>시작</button><button class="os-tbapp net-only" id="os-tbrowser" title="브라우저">🌐</button></div>
+              <div class="os-tbr"><button class="os-neticon net-only" id="os-neticon"></button><span class="os-clock">🔊 3:20</span></div></div>
             <div class="os-black" id="os-black">끄는 중…</div>
           </div>
           <div class="os-stand"></div>
@@ -142,14 +162,14 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=12"></script>
-<script src="js/sim.js?v=12"></script>
-<script src="js/missions.js?v=12"></script>
-<script src="js/art.js?v=12"></script>
-<script src="js/sound.js?v=12"></script>
-<script src="js/screens.js?v=12"></script>
-<script src="js/train.js?v=12"></script>
-<script src="js/mission.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
+<script src="js/iso.js?v=13"></script>
+<script src="js/sim.js?v=13"></script>
+<script src="js/missions.js?v=13"></script>
+<script src="js/art.js?v=13"></script>
+<script src="js/sound.js?v=13"></script>
+<script src="js/screens.js?v=13"></script>
+<script src="js/train.js?v=13"></script>
+<script src="js/mission.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
 </body>
 </html>

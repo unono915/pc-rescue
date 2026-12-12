@@ -8,6 +8,17 @@
  *  D5 모니터 입력 신호(HDMI/DP)가 실제로 꽂은 선과 같아야 화면이 나온다.
  *  D6 절전 모드는 키보드·마우스(또는 전원 버튼 짧게)로 깨운다. 전원 버튼을 길게 누르면 강제로 꺼진다.
  *  D7 이어폰은 초록 단자(소리 출력), 분홍 단자는 마이크(소리 입력)다.
+ *  N1~N8 인터넷 규칙은 st.net 이 있는 출동에서만 쓴다 (design/rules.md).
+ *  N1 길: 기기 → (랜선 또는 와이파이) → 공유기 → 학교 밖 인터넷(통신사) → 사이트. 한 곳만 끊겨도 안 된다.
+ *  N2 와이파이는 '선 없이 공유기와 잇는 방법'일 뿐 인터넷 그 자체가 아니다. 랜선 컴퓨터에는 와이파이가 없어도 된다.
+ *  N3 비행기 모드를 켜면 와이파이가 꺼진다. 끄면 전에 쓰던 와이파이에 다시 붙는다.
+ *  N4 공유기가 멈추면 와이파이는 '연결됨'인데 인터넷만 안 된다. 전원을 끄고 잠깐 기다렸다 켜면 대개 돌아온다.
+ *     공유기 뒤 RESET 구멍은 설정을 모두 지우므로 누르지 않는다.
+ *  N5 학교 밖 인터넷이 끊기면 모든 기기가 안 된다. 학생이 고칠 수 없으니 선생님께 알린다.
+ *  N6 사이트 하나만 안 열리면 그 사이트 문제다. 다른 사이트가 열리면 내 인터넷은 멀쩡하다.
+ *  N7 브라우저는 인터넷을 보는 프로그램이다. 닫아도 인터넷은 그대로다.
+ *  N8 열어 둔 화면은 저절로 바뀌지 않는다. 새로고침(F5, ↻)을 해야 새 내용을 다시 받아 온다.
+ *     '연결 없음' 화면은 연결이 돌아오면 브라우저가 스스로 다시 불러온다.
  */
 (function () {
   'use strict';
@@ -43,8 +54,18 @@
     'monpower': { kind: 'plug', name: '모니터 전원선', sub: '플러그', color: '#4A4560' },
     'mouse': { kind: 'usb', name: '마우스 선', sub: 'USB', color: '#9C92B5' },
     'keyboard': { kind: 'usb', name: '키보드 선', sub: 'USB', color: '#9C92B5' },
-    'headset': { kind: 'jack', name: '이어폰 선', sub: '3.5mm', color: '#7FC8A9' }
+    'headset': { kind: 'jack', name: '이어폰 선', sub: '3.5mm', color: '#7FC8A9' },
+    'lan': { kind: 'lan', name: '랜선', sub: '인터넷 선', color: '#E9B949' }
   };
+
+  // 브라우저 바로가기에 있는 사이트 (이름은 지어낸 것)
+  const SITES = {
+    school: { name: '학교 누리집', addr: 'school.hana.kr', icon: '🏫' },
+    search: { name: '찾아봐 검색', addr: 'search.hana.kr', icon: '🔎' },
+    library: { name: '꿈터 도서관', addr: 'library.hana.kr', icon: '📚' }
+  };
+  const ROUTER_WAIT = 3000;   // 공유기를 끄고 기다릴 시간(ms) — 진짜로는 10초 남짓
+  const ROUTER_BOOT = 3500;
 
   function create(init) {
     const st = Object.assign({
@@ -68,7 +89,49 @@
     // 기본 연결
     const def = { hdmi: st.gpu ? 'gpu-hdmi' : 'mb-hdmi', pcpower: 'pc-power', monpower: 'tap2', mouse: 'mb-usb1', keyboard: 'mb-usb2' };
     st.cables = Object.assign(def, init && init.cables || {});
+    // 인터넷 층: st.net 이 있는 출동에서만 (없으면 다른 출동은 그대로)
+    if (init && init.net) {
+      st.net = Object.assign({
+        link: 'wired',       // wired = 랜선 / wifi = 와이파이
+        wifiOn: true, airplane: false,
+        router: 'on',        // on / off / boot
+        routerHung: false,   // 멈춘 공유기 (N4)
+        routerT: 0,          // 꺼 둔 시간 또는 켜지는 남은 시간
+        outside: true,       // 학교 밖 인터넷 (N5)
+        routerOk: false,     // 이 출동에서 공유기를 만져도 되는가 (집 공유기)
+        down: {},            // 안 열리는 사이트
+        browser: true,       // 브라우저 창이 열려 있나 (N7)
+        site: 'school', shown: null, stale: false, reloads: 0,
+        otherOk: false, told: false, visited: {}
+      }, init.net);
+      st.net.down = Object.assign({}, init.net.down || {});
+      st.net.visited = {};
+      if (st.net.link === 'wired' && st.cables.lan === undefined) st.cables.lan = 'mb-lan';
+      if (st.net.stale) st.net.shown = 'old';
+      else if (!st.net.shown) netLoad(st);
+    }
     return st;
+  }
+
+  // 인터넷 길이 지금 어디까지 이어지나 (N1)
+  function netState(st, pcRunning) {
+    const n = st.net;
+    if (!pcRunning) return 'pc-off';
+    const routerUp = n.router === 'on';
+    if (n.link === 'wifi') {
+      if (n.airplane) return 'airplane';
+      if (!n.wifiOn || !routerUp) return 'no-link';
+    } else if (at(st, 'lan') !== 'mb-lan' || !routerUp) return 'no-link';
+    if (n.routerHung || !n.outside) return 'no-internet';
+    return 'ok';
+  }
+  // 브라우저가 지금 사이트를 불러온다 (N6, N8)
+  function netLoad(st) {
+    const n = st.net, d = derive(st);
+    n.shown = d.net !== 'ok' ? 'offline' : (n.down[n.site] ? 'down' : 'ok');
+    if (n.shown !== 'offline') n.visited[n.site] = n.shown;
+    if (n.shown === 'ok' && n.site !== 'school') n.otherOk = true;
+    return n.shown;
   }
 
   const has = (st, id) => st.cables[id] !== undefined;
@@ -99,7 +162,8 @@
     const mouseOk = at(st, 'mouse') && at(st, 'mouse').includes('usb');
     const keyboardOk = at(st, 'keyboard') && at(st, 'keyboard').includes('usb');
     const sound = has(st, 'headset') ? (at(st, 'headset') === 'jack-green' ? 'ok' : (at(st, 'headset') === 'jack-pink' ? 'mic' : 'none')) : 'ok';
-    return { pcPower, monPower, pcRunning, monitorOn, videoKind, videoPort, signal, screen, monLed, pcLed, mouseOk: !!mouseOk, keyboardOk: !!keyboardOk, sound };
+    const net = st.net ? netState(st, pcRunning) : undefined;
+    return { pcPower, monPower, pcRunning, monitorOn, videoKind, videoPort, signal, screen, monLed, pcLed, mouseOk: !!mouseOk, keyboardOk: !!keyboardOk, sound, net };
   }
 
   // 결과 메시지 {ok, wrong, msg}
@@ -186,12 +250,78 @@
         st.startMenu = false; st.sleep = true; r.msg = '절전 모드로 들어갔어요.'; break;
       case 'restart':
         st.startMenu = false; st.booting = 3200; r.msg = '다시 시작하는 중…'; break;
+      /* ---------- 인터넷 (st.net 이 있을 때만) ---------- */
+      case 'routerPower': {
+        const n = st.net; if (!n) break;
+        if (n.router === 'boot') { r.msg = '공유기가 켜지는 중이에요. 불빛이 자리 잡을 때까지 기다려요.'; r.sfx = 'dud'; break; }
+        if (n.router === 'off') {
+          if (n.routerT < ROUTER_WAIT) { r.msg = '조금만 더 기다렸다 켜요. 하나, 둘, 셋…'; r.sfx = 'dud'; break; }
+          n.router = 'boot'; n.routerT = ROUTER_BOOT; n.routerHung = false; r.sfx = 'boot';
+          r.msg = '공유기를 다시 켰어요. 불빛이 자리 잡을 때까지 기다려요.';
+          break;
+        }
+        // 켜져 있던 공유기를 끈다
+        n.router = 'off'; n.routerT = 0; r.sfx = 'off';
+        if (!n.routerOk) { r.wrong = true; r.msg = '학교 공유기를 껐어요! 다른 친구들 인터넷까지 끊겼어요. 공유기는 선생님이 관리해요.'; }
+        else if (!n.routerHung) { r.wrong = true; r.msg = '잘 되던 공유기를 껐어요. 가족들 인터넷까지 끊겼어요!'; }
+        else r.msg = '공유기를 껐어요. 잠깐 기다렸다가 다시 켜요.';
+        break;
+      }
+      case 'routerReset':
+        r.wrong = true; r.sfx = 'wrong';
+        r.msg = 'RESET 구멍은 공유기 설정을 몽땅 지워요! 절대 누르면 안 돼요.';
+        break;
+      case 'wifi': {
+        const n = st.net; if (!n) break;
+        if (n.airplane) { r.msg = '비행기 모드가 켜져 있으면 와이파이도 꺼져 있어요.'; r.sfx = 'dud'; break; }
+        n.wifiOn = !n.wifiOn;
+        r.msg = n.wifiOn ? '와이파이를 켰어요.' : '와이파이를 껐어요.';
+        if (!n.wifiOn && before.net === 'ok') { r.wrong = true; r.msg = '잘 되던 와이파이를 껐어요.'; }
+        break;
+      }
+      case 'airplane': {
+        const n = st.net; if (!n) break;
+        n.airplane = !n.airplane;
+        r.msg = n.airplane ? '비행기 모드를 켰어요. 와이파이가 꺼져요.' : '비행기 모드를 껐어요. 와이파이가 다시 켜져요.';
+        if (n.airplane && before.net === 'ok') { r.wrong = true; r.msg = '비행기 모드를 켜서 인터넷이 끊겼어요.'; }
+        break;
+      }
+      case 'refresh': {
+        const n = st.net; if (!n) break;
+        if (!n.browser) { r.msg = '브라우저가 열려 있지 않아요.'; r.sfx = 'dud'; break; }
+        n.reloads++; n.stale = false; netLoad(st);
+        break;
+      }
+      case 'site': {
+        const n = st.net; if (!n || !SITES[arg]) break;
+        if (!n.browser) { n.browser = true; }
+        n.site = arg; n.stale = false; netLoad(st);
+        break;
+      }
+      case 'browserOpen': {
+        const n = st.net; if (!n) break;
+        if (n.browser) { r.msg = '브라우저는 이미 열려 있어요.'; break; }
+        n.browser = true; n.site = 'school'; n.stale = false; netLoad(st);
+        break;
+      }
+      case 'browserClose': {
+        const n = st.net; if (!n) break;
+        n.browser = false; r.msg = '브라우저를 닫았어요. 인터넷은 그대로예요.';
+        break;
+      }
     }
     st.log.push(a);
     return r;
   }
 
   function tick(st, dt) {
+    if (st.net) {
+      const n = st.net;
+      if (n.router === 'off') n.routerT += dt;
+      else if (n.router === 'boot') { n.routerT -= dt; if (n.routerT <= 0) { n.router = 'on'; n.routerT = 0; } }
+      // '연결 없음' 화면은 연결이 돌아오면 브라우저가 스스로 다시 불러온다 (N8)
+      if (n.browser && n.shown === 'offline' && derive(st).net === 'ok') netLoad(st);
+    }
     if (st.booting > 0) st.booting = Math.max(0, st.booting - dt);
     if (st.shuttingDown > 0) {
       st.shuttingDown = Math.max(0, st.shuttingDown - dt);
@@ -199,5 +329,5 @@
     }
   }
 
-  window.SIM = { create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS };
+  window.SIM = { create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, ROUTER_WAIT };
 })();

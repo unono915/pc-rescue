@@ -74,7 +74,7 @@
     if (z.ready) {
       const n = MISSIONS[z.id].length, cleared = MISSIONS[z.id].filter(m => starsOf(m.id) > 0).length;
       card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
-        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">출동 ${cleared}/${n}</span></span>
+        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">${z.id === 'train' ? '훈련' : '출동'} ${cleared}/${n}</span></span>
         <button class="btn coral small" id="zone-go">들어가기</button></div>`;
       $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
     } else {

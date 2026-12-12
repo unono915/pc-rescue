@@ -10,19 +10,125 @@
     return g(parent, { transform: `matrix(${C * o.k} ${S * o.k} 0 ${o.k} ${t[0]} ${t[1]})` });
   }
 
+  // 인터넷 출동의 화면·아이콘·공유기 이야기 (규칙 N1~N8, sim.js)
+  function netScreen(st) {
+    const n = st.net, site = window.SIM.SITES[n.site];
+    if (!n.browser) return '바탕화면 (브라우저 창 없음)';
+    return ({ offline: '“인터넷에 연결되어 있지 않아요” 화면', down: `${site.name} “점검 중” 화면`,
+      ok: `${site.name} 잘 보임`, old: `${site.name} (10분 전에 열어 둔 화면)` })[n.shown];
+  }
+  const NET_ICON = {
+    wired: { ok: '🖥️ 랜선 연결됨 · 인터넷 됨', 'no-link': '🖥️✕ 랜선 연결 안 됨', 'no-internet': '🖥️⚠ 랜선은 연결됨 · 인터넷 없음' },
+    wifi: { ok: '📶 와이파이 연결됨 · 인터넷 됨', 'no-link': '📶✕ 와이파이 연결 안 됨', 'no-internet': '📶⚠ 와이파이는 연결됨 · 인터넷 없음', airplane: '✈️ 비행기 모드 켜짐' }
+  };
+  function routerLook(st) {
+    const n = st.net;
+    if (n.router === 'off') return '불빛이 모두 꺼짐 (전원 꺼짐)';
+    if (n.router === 'boot') return '불빛이 깜빡이며 켜지는 중';
+    if (n.routerHung || !n.outside) return '전원 불빛은 켜짐 · 인터넷 불빛만 평소와 다름(꺼짐)';
+    return '전원·인터넷·와이파이 불빛 모두 평소대로 켜짐';
+  }
+  const othersOk = (st) => st.net.router === 'on' && !st.net.routerHung && st.net.outside;
+
   const LOOK = {
     pcLed: d => ({ 'off': '꺼짐', 'on': '켜짐', 'blink': '깜빡임 (잠든 상태)' })[d.pcLed],
     monLed: d => ({ 'off': '꺼짐', 'on': '켜짐', 'blink': '깜빡임' })[d.monLed],
-    screen: d => ({ off: '아무것도 없음', nosignal: '“신호 없음”', boot: '켜지는 중', desktop: '바탕화면', shutdown: '끄는 중' })[d.screen],
+    screen: (d, st) => d.screen === 'desktop' && st && st.net ? netScreen(st) : ({ off: '아무것도 없음', nosignal: '“신호 없음”', boot: '켜지는 중', desktop: '바탕화면', shutdown: '끄는 중' })[d.screen],
+    net: (d, st) => (NET_ICON[st.net.link][d.net] || '아이콘 없음'),
+    router: (d, st) => routerLook(st),
+    others: (d, st) => othersOk(st) ? '인터넷 잘 됨' : '인터넷 안 됨 (나만 그런 게 아님)',
     tap: (d, st) => st.tap ? '스위치 켜짐' : '스위치 꺼짐',
     keyboard: d => d.keyboardOk ? '연결됨' : '반응 없음',
     mouse: d => d.mouseOk ? '연결됨' : '반응 없음'
   };
-  const LOOK_NAME = { pcLed: '본체 불빛', monLed: '모니터 불빛', screen: '화면', tap: '멀티탭', keyboard: '키보드', mouse: '마우스' };
+  const LOOK_NAME = { pcLed: '본체 불빛', monLed: '모니터 불빛', screen: '화면', tap: '멀티탭', keyboard: '키보드', mouse: '마우스',
+    net: '연결 아이콘', router: '공유기 불빛', others: '옆 사람 기기' };
+
+  /* ---------------- 인터넷 출동: 작은 화면 속 브라우저와 연결 아이콘 ---------------- */
+  function netScreenContent(gr, st, d, svg) {
+    const W = 27, H = 16, n = st.net;
+    el(gr, 'rect', { x: 0, y: 0, width: W, height: H, fill: U(svg, 'scr') });
+    [['#FFC4BC', '내 PC'], ['#BFE6D6', '휴지통'], ['#BCD9F2', '브라우저']].forEach(([c, t], i) => {
+      el(gr, 'rect', { x: 1.2, y: 1 + i * 3.6, width: 2.2, height: 2, rx: 0.3, fill: c });
+      el(gr, 'text', { x: 2.3, y: 3.8 + i * 3.6, 'font-size': 0.62, 'text-anchor': 'middle', fill: '#4A4560' }, t);
+    });
+    if (n.browser) {
+      el(gr, 'rect', { x: 5, y: 0.8, width: 20.6, height: 13, rx: 0.4, fill: '#FFFFFF' });
+      el(gr, 'rect', { x: 5, y: 0.8, width: 20.6, height: 1.6, rx: 0.4, fill: '#ECE6FA' });
+      el(gr, 'rect', { x: 7.6, y: 1.15, width: 12, height: 0.9, rx: 0.45, fill: '#FFFFFF' });
+      const cx = 15.3;
+      if (n.shown === 'offline') {
+        el(gr, 'rect', { x: 5.2, y: 2.4, width: 20.2, height: 11.2, fill: '#F3F1F6' });
+        el(gr, 'text', { x: cx, y: 7.4, 'font-size': 2.6, 'text-anchor': 'middle' }, '🔌');
+        el(gr, 'text', { x: cx, y: 10, 'font-size': 0.95, 'text-anchor': 'middle', fill: '#6E6A82' }, '인터넷에 연결되어 있지 않아요');
+      } else if (n.shown === 'down') {
+        el(gr, 'text', { x: cx, y: 7.4, 'font-size': 2.6, 'text-anchor': 'middle' }, '🚧');
+        el(gr, 'text', { x: cx, y: 10, 'font-size': 0.95, 'text-anchor': 'middle', fill: '#6E6A82' }, '지금은 점검 중이에요');
+      } else {
+        el(gr, 'rect', { x: 6, y: 3.2, width: 18.6, height: 2.2, rx: 0.3, fill: '#FFD9CF' });
+        for (let i = 0; i < 4; i++) el(gr, 'rect', { x: 6, y: 6.2 + i * 1.7, width: i === 3 ? 10 : 18.6, height: 1, rx: 0.3, fill: '#EEEAF5' });
+      }
+    }
+    el(gr, 'rect', { x: 0, y: H - 1.6, width: W, height: 1.6, fill: '#FFFFFF', opacity: 0.88 });
+    el(gr, 'circle', { cx: 1.2, cy: H - 0.8, r: 0.55, fill: '#FF7A6B' });
+    el(gr, 'rect', { x: 2.4, y: H - 1.3, width: 1, height: 1, rx: 0.2, fill: '#BCD9F2' });
+    // 연결 아이콘 (살펴보기)
+    const ig = g(gr, { 'data-look': 'net' });
+    el(ig, 'rect', { x: W - 7.8, y: H - 2.2, width: 4.2, height: 2.2, rx: 0.3, fill: '#FFFFFF' });
+    const glyph = n.link === 'wifi' ? (d.net === 'airplane' ? '✈' : '📶') : '🖥';
+    el(ig, 'text', { x: W - 6.6, y: H - 0.42, 'font-size': 1.0, 'text-anchor': 'middle' }, glyph);
+    if (d.net !== 'ok' && d.net !== 'airplane') {
+      el(ig, 'circle', { cx: W - 5.6, cy: H - 1.05, r: 0.45, fill: d.net === 'no-internet' ? '#F2B33D' : '#E85F51' });
+      el(ig, 'text', { x: W - 5.6, y: H - 0.78, 'font-size': 0.62, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700 }, d.net === 'no-internet' ? '!' : '×');
+    }
+    el(gr, 'text', { x: W - 0.6, y: H - 0.45, 'font-size': 0.75, 'text-anchor': 'end', fill: '#4A4560' }, '3:20');
+  }
+
+  /* ---------------- 인터넷 출동: 책상 위 공유기 ---------------- */
+  function drawRouter(svg, o, st) {
+    const n = st.net;
+    const lookG = g(svg, { 'data-look': 'router' });
+    // 와이파이 전파 (켜져 있을 때)
+    const top = P(o, 51.5, 4.5, 34);
+    if (n.router === 'on') for (let i = 0; i < 3; i++) el(lookG, 'path', { d: `M${top[0] - 10 - i * 7} ${top[1] - 48 - i * 5} q${10 + i * 7} ${-8 - i * 3} ${20 + i * 14} 0`, stroke: '#9FD8BE', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round', opacity: 0.9 - i * 0.2 });
+    box(lookG, o, 45.5, 1, 33.4, 1, 1, 9, '#E3DFEE'); box(lookG, o, 57, 1, 33.4, 1, 1, 9, '#E3DFEE');
+    box(lookG, o, 44, 0, 30, 15, 9, 3.4, '#FFFFFF', { left: '#ECE8F2', right: '#D8D2E3' });
+    // 앞면 불빛: 전원 · 인터넷 · 와이파이 (색은 회사마다 다르다 — 켜짐/꺼짐/깜빡임만 본다)
+    const lit = {
+      power: n.router !== 'off' ? (n.router === 'boot' ? 'blink' : 'on') : 'off',
+      net: n.router === 'boot' ? 'blink' : (n.router === 'on' && !n.routerHung && n.outside ? 'on' : 'off'),
+      wifi: n.router === 'boot' ? 'blink' : (n.router === 'on' ? 'on' : 'off')
+    };
+    ['power', 'net', 'wifi'].forEach((k, i) => {
+      const p = P(o, 47 + i * 4.2, 9, 31.9);
+      el(lookG, 'circle', { cx: p[0], cy: p[1], r: 4.2, fill: lit[k] === 'off' ? '#C9C3D9' : '#4CD69A', stroke: '#fff', 'stroke-width': 1, class: lit[k] === 'blink' ? 'blink' : null });
+      el(lookG, 'text', { x: p[0], y: p[1] + 17, 'font-size': 10, 'text-anchor': 'middle' }, ['⏻', '🌐', '📶'][i]);
+    });
+    const c = P(o, 51.5, 4.5, 31.6);
+    el(lookG, 'circle', { cx: c[0], cy: c[1], r: 44, fill: 'transparent' });
+    el(lookG, 'text', { x: c[0] + 44, y: c[1] - 30, 'font-size': 15, 'text-anchor': 'start', fill: '#8B84A3', 'font-family': 'Jua, sans-serif' }, '공유기');
+    // 전원 버튼 (윗면) / RESET 구멍 (오른쪽 면)
+    const pb = P(o, 55, 3, 33.4);
+    const pG = g(lookG, { 'data-hot': 'router', class: 'hot' });
+    el(pG, 'ellipse', { cx: pb[0], cy: pb[1], rx: 8, ry: 4.8, fill: n.router === 'off' ? '#B9B2C8' : '#FF7A6B', stroke: '#fff', 'stroke-width': 1.2 });
+    el(pG, 'circle', { cx: pb[0], cy: pb[1], r: 13, fill: 'transparent' });
+    const rp = P(o, 59, 4, 31.6);
+    const rG = g(lookG, { 'data-hot': 'routerReset', class: 'hot' });
+    el(rG, 'circle', { cx: rp[0], cy: rp[1], r: 1.8, fill: '#4A4560' });
+    el(rG, 'text', { x: rp[0] + 4, y: rp[1] + 3, 'font-size': 8, fill: '#8B84A3' }, 'RESET');
+    el(rG, 'circle', { cx: rp[0] + 6, cy: rp[1], r: 9, fill: 'transparent' });
+    if (n.router === 'off') {
+      const t = Math.min(window.SIM.ROUTER_WAIT, n.routerT);
+      const left = Math.ceil((window.SIM.ROUTER_WAIT - t) / 1000);
+      el(svg, 'text', { x: pb[0] + 30, y: pb[1] + 34, 'font-size': 14, fill: left > 0 ? '#8B84A3' : '#3FA57A', 'font-family': 'Jua, sans-serif' }, left > 0 ? `기다리는 중… ${left}` : '이제 켜도 돼요!');
+    }
+    return { router: pb, routerReset: rp };
+  }
 
   /* ---------------- 모니터 화면 내용 ---------------- */
   function screenContent(gr, st, d, svg) {
     const W = 27, H = 16;
+    if (st.net && d.screen === 'desktop') return netScreenContent(gr, st, d, svg);
     const bg = { off: '#36334A', nosignal: '#2E2B40', boot: '#2E2B40', shutdown: '#3B4A7A', desktop: null }[d.screen];
     if (bg) el(gr, 'rect', { x: 0, y: 0, width: W, height: H, fill: bg });
     if (d.screen === 'off') {
@@ -127,15 +233,31 @@
     const ml = P(o, x + 41, y + 11.6, 36.6);
     el(mG2, 'circle', { cx: ml[0], cy: ml[1], r: 3.2, fill: d.monLed === 'off' ? '#B8B2C8' : '#4CD69A', class: d.monLed === 'blink' ? 'blink' : null });
     el(mG2, 'circle', { cx: mb[0] + 4, cy: mb[1] + 1, r: 18, fill: 'transparent' });
+    let rt = {};
+    if (st.net) rt = drawRouter(svg, o, st);
     // 학생
+    let others = null;
     if (!opt.bare) {
       const pp = opt.ox ? [[30, 56], [46, 62]] : [[-12, 24], [-6, 36]];
-      person(svg, o, pp[0][0], pp[0][1], opt.shirt || '#BCD9F2', '#6B4E3D'); person(svg, o, pp[1][0], pp[1][1], '#FF7A6B', '#4A4560');
+      person(svg, o, pp[0][0], pp[0][1], opt.shirt || '#BCD9F2', '#6B4E3D');
+      const oG = st.net ? g(svg, { 'data-look': 'others', class: 'hot' }) : svg;
+      person(oG, o, pp[1][0], pp[1][1], '#FF7A6B', '#4A4560');
+      if (st.net) {
+        others = P(o, pp[1][0], pp[1][1], 6);
+        // 옆 사람이 든 태블릿
+        el(oG, 'rect', { x: others[0] + 6, y: others[1] - 10, width: 14, height: 10, rx: 2, fill: '#5A5670' });
+        el(oG, 'rect', { x: others[0] + 7.5, y: others[1] - 8.5, width: 11, height: 7, rx: 1, fill: othersOk(st) ? '#CDEBFF' : '#E3DFEE' });
+        el(oG, 'circle', { cx: others[0], cy: others[1] - 8, r: 28, fill: 'transparent' });
+      }
     }
+    // 화면 속 연결 아이콘 자리 (화면 면 좌표 → 그림 좌표)
+    const sf0 = P(o, x + 13.5, y + 11, 55.5), fu = 21.3, fv = 15.2;
+    const netIcon = [sf0[0] + fu * C * o.k, sf0[1] + fu * S * o.k + fv * o.k];
 
     return {
       monPower: mb, monInput: ib, pcPower: pb, tap: sw,
-      keyboard: P(o, x + 25, y + 24, 31.4), mouse: P(o, x + 41.7, y + 24.5, 31.6), screen: P(o, x + 27, y + 11, 47)
+      keyboard: P(o, x + 25, y + 24, 31.4), mouse: P(o, x + 41.7, y + 24.5, 31.6), screen: P(o, x + 27, y + 11, 47),
+      router: rt.router, routerReset: rt.routerReset, others, net: st.net ? netIcon : null
     };
   }
 
@@ -232,8 +354,9 @@
     // 선의 출발점
     const anchors = {
       hdmi: P(om, 8, 2, 14), dp: P(om, 10, 2, 14), monpower: P(om, 4, 2, 14),
-      mouse: [700, 160], keyboard: [740, 160], headset: [1190, 150], pcpower: pos.tap1
+      mouse: [700, 160], keyboard: [740, 160], headset: [1190, 150], pcpower: pos.tap1, lan: [1250, 360]
     };
+    if (st.cables.lan !== undefined) el(svg, 'text', { x: 1190, y: 336, 'font-size': 15, 'text-anchor': 'middle', 'font-family': 'Jua, sans-serif', fill: '#8B84A3' }, '📡 공유기에서 옴');
     return { o, pos, anchors, sw };
   }
 
@@ -252,5 +375,5 @@
     return gr;
   }
 
-  window.ART = { drawFront, drawBack, plugShape, LOOK, LOOK_NAME };
+  window.ART = { drawFront, drawBack, plugShape, LOOK, LOOK_NAME, NET_ICON };
 })();
