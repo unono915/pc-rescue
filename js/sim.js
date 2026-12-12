@@ -11,7 +11,7 @@
  *  N1~N8 인터넷 규칙은 st.net 이 있는 출동에서만 쓴다 (design/rules.md).
  *  N1 길: 기기 → (랜선 또는 와이파이) → 공유기 → 학교 밖 인터넷(통신사) → 사이트. 한 곳만 끊겨도 안 된다.
  *  N2 와이파이는 '선 없이 공유기와 잇는 방법'일 뿐 인터넷 그 자체가 아니다. 랜선 컴퓨터에는 와이파이가 없어도 된다.
- *  N3 비행기 모드를 켜면 와이파이가 꺼진다. 끄면 전에 쓰던 와이파이에 다시 붙는다.
+ *  N3 비행기 모드를 켜면 와이파이가 꺼진다. 비행기 모드를 끄거나, 켠 채로 와이파이만 다시 켜도 와이파이에 다시 붙는다.
  *  N4 공유기가 멈추면 와이파이는 '연결됨'인데 인터넷만 안 된다. 전원을 끄고 잠깐 기다렸다 켜면 대개 돌아온다.
  *     공유기 뒤 RESET 구멍은 설정을 모두 지우므로 누르지 않는다.
  *  N5 학교 밖 인터넷이 끊기면 모든 기기가 안 된다. 학생이 고칠 수 없으니 선생님께 알린다.
@@ -106,6 +106,7 @@
       }, init.net);
       st.net.down = Object.assign({}, init.net.down || {});
       st.net.visited = {};
+      if (st.net.airplane && init.net.wifiOn === undefined) { st.net.wifiOn = false; st.net.wifiBefore = true; }
       if (st.net.link === 'wired' && st.cables.lan === undefined) st.cables.lan = 'mb-lan';
       if (st.net.stale) st.net.shown = 'old';
       else if (!st.net.shown) netLoad(st);
@@ -119,8 +120,8 @@
     if (!pcRunning) return 'pc-off';
     const routerUp = n.router === 'on';
     if (n.link === 'wifi') {
-      if (n.airplane) return 'airplane';
-      if (!n.wifiOn || !routerUp) return 'no-link';
+      if (!n.wifiOn) return n.airplane ? 'airplane' : 'no-link';
+      if (!routerUp) return 'no-link';
     } else if (at(st, 'lan') !== 'mb-lan' || !routerUp) return 'no-link';
     if (n.routerHung || !n.outside) return 'no-internet';
     return 'ok';
@@ -273,7 +274,6 @@
         break;
       case 'wifi': {
         const n = st.net; if (!n) break;
-        if (n.airplane) { r.msg = '비행기 모드가 켜져 있으면 와이파이도 꺼져 있어요.'; r.sfx = 'dud'; break; }
         n.wifiOn = !n.wifiOn;
         r.msg = n.wifiOn ? '와이파이를 켰어요.' : '와이파이를 껐어요.';
         if (!n.wifiOn && before.net === 'ok') { r.wrong = true; r.msg = '잘 되던 와이파이를 껐어요.'; }
@@ -282,6 +282,7 @@
       case 'airplane': {
         const n = st.net; if (!n) break;
         n.airplane = !n.airplane;
+        if (n.airplane) { n.wifiBefore = n.wifiOn; n.wifiOn = false; } else n.wifiOn = n.wifiBefore !== false;
         r.msg = n.airplane ? '비행기 모드를 켰어요. 와이파이가 꺼져요.' : '비행기 모드를 껐어요. 와이파이가 다시 켜져요.';
         if (n.airplane && before.net === 'ok') { r.wrong = true; r.msg = '비행기 모드를 켜서 인터넷이 끊겼어요.'; }
         break;

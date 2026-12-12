@@ -67,7 +67,7 @@
         if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); syncOS(); syncPath(); } }
       }
       // 기다리는 마음
-      M.patience = Math.max(0, 1 - (now - M.t0) / (M.m.time * 1000));
+      if (!M.quiz) M.patience = Math.max(0, 1 - (now - M.t0) / (M.m.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
       $('#m-patience').style.width = (M.patience * 100).toFixed(1) + '%';
       // 오래 멈춰 있으면 첫 힌트
       if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) showHint(0);
@@ -199,7 +199,7 @@
     const routerUp = n.router === 'on' && !n.routerHung;
     const visited = Object.keys(n.visited).filter(k => L.has('site-' + k));
     const nodes = [
-      ['💻', '기기', seen('screen', 'net', 'os') ? (n.airplane || !n.browser ? 'bad' : (n.shown === 'old' ? 'mid' : 'ok')) : ''],
+      ['💻', '기기', seen('screen', 'net', 'os') ? (d.net === 'airplane' || !n.browser ? 'bad' : (n.shown === 'old' ? 'mid' : 'ok')) : ''],
       [n.link === 'wifi' ? '📶' : '🔗', n.link === 'wifi' ? '와이파이' : '랜선', seen('net', 'cable-lan') ? (d.net === 'no-link' || d.net === 'airplane' ? 'bad' : 'ok') : ''],
       ['📡', '공유기', seen('router') ? (n.router === 'boot' ? 'mid' : (routerUp ? 'ok' : 'bad')) : ''],
       ['🌐', '인터넷', seen('others') ? (!routerUp ? 'mid' : (n.outside ? 'ok' : 'bad')) : ''],
@@ -214,7 +214,10 @@
     closeOS();
     $('#m-quiz-q').innerHTML = q.q;
     const box = $('#m-quiz-opts'); box.innerHTML = '';
-    q.opts.forEach(o => {
+    // 보기 순서는 매번 섞는다 (자리로 답을 외우지 않게)
+    const opts = q.opts.slice();
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    opts.forEach(o => {
       const b = document.createElement('button');
       b.textContent = o.t;
       b.addEventListener('click', () => {
@@ -576,7 +579,7 @@
     const joined = d.net === 'ok' || d.net === 'no-internet';
     $('#os-netstat').innerHTML = (n.link === 'wired' ? '<b>이더넷(랜선)</b><br>' : `<b>와이파이: ${joined ? '하나중-학생에 연결됨' : '연결 안 됨'}</b><br>`) + (ART.NET_ICON[n.link][d.net] || '');
     $('#os-togs').style.display = n.link === 'wifi' ? 'flex' : 'none';
-    $('#os-twifi').classList.toggle('on', n.wifiOn && !n.airplane);
+    $('#os-twifi').classList.toggle('on', n.wifiOn);
     $('#os-tair').classList.toggle('on', n.airplane);
     // 힌트 자리 반짝임
     Object.keys(OS_TARGETS).forEach(k => document.querySelectorAll(OS_TARGETS[k]).forEach(x => x.classList.toggle('hint-glow', M.target === k)));
