@@ -22,6 +22,7 @@
     clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, 2600);
   }
 
+  const isTrain = (m) => !!m.drill && !m.desk; // 훈련소 훈련만 '훈련', 창·파일실은 화면 속 '출동'
   function start(zone, mission, idx, endCb) {
     onEnd = endCb;
     if (window.TRAIN) window.TRAIN.stop();
@@ -38,10 +39,10 @@
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     $('#t-tell').classList.remove('pulse-btn');
     $('#os-netfly').classList.remove('on');
-    $('#t-giveup').textContent = M.drill ? '🏳️ 그만하기' : '🧰 수리 맡기기';
+    $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : '🧰 수리 맡기기';
     $('#m-looks-h').textContent = '🔍 살펴본 것';
     // 호출 카드
-    $('#m-where').textContent = `${zone.icon} ${zone.name} · ${mission.drill ? '훈련' : '출동'} ${idx + 1}`;
+    $('#m-where').textContent = `${zone.icon} ${zone.name} · ${isTrain(mission) ? '훈련' : '출동'} ${idx + 1}`;
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
       <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
       <div class="say">“${mission.call}”</div>${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
@@ -231,6 +232,24 @@
     } else if (s.ui) {
       const e = $(s.ui); await handTo(stageXY(e)); await tap();
       if (s.dbl) { await tap(); e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); } else e.click();
+    } else if (s.el) {
+      const q = () => document.querySelector(`#drill-screen [data-k="${s.el}"]`);
+      const e = q();
+      if (e) {
+        await handTo(stageXY(e));
+        const b = e.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+        const fire = (t, type, x, y, extra) => t.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, Object.assign({ bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, isPrimary: true }, extra)));
+        await tap();
+        if (s.act === 'right') { fire(e, 'pointerdown', cx, cy, { button: 2 }); fire(e, 'contextmenu', cx, cy, { button: 2 }); }
+        else if (s.act === 'dbl') { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); await wait(130); await tap(); const e2 = q() || e; fire(e2, 'pointerdown', cx, cy); fire(e2, 'pointerup', cx, cy); }
+        else if (s.act === 'drag') {
+          const st = $('#stage').getBoundingClientRect(), sc = st.width / 1280, h = $('#m-hand'), p0 = stageXY(e);
+          fire(e, 'pointerdown', cx, cy); h.style.transition = 'none'; h.classList.add('grab');
+          const T0 = performance.now(), TT = 1000;
+          await new Promise(res => { const f = (now) => { const k = Math.min(1, (now - T0) / TT); fire(e, 'pointermove', cx + s.by[0] * sc * k, cy + s.by[1] * sc * k); h.style.left = (p0[0] + s.by[0] * k) + 'px'; h.style.top = (p0[1] + s.by[1] * k) + 'px'; if (k < 1 && M === mine) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+          fire(e, 'pointerup', cx + s.by[0] * sc, cy + s.by[1] * sc); h.style.transition = ''; h.classList.remove('grab');
+        } else { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); }
+      }
     } else if (s.plug) {
       const [id, port] = s.plug, a = M.back.anchors[id] || [600, 120], from = endPos(id, M.back), to = M.back.pos[port];
       await handTo(from);
@@ -264,6 +283,7 @@
     M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0;
     $('#m-looks').innerHTML = '<div class="muted">수리 기사님이 살펴보는 중…</div>'; syncPath();
     setView('front');
+    if (M.drill) { M.demoSolved = false; window.TRAIN.start(M.m, drillCtx()); }
     $('#scr-mission').classList.add('demo');
     $('#m-demo-end').style.display = 'none';
     $('#m-demo-say').innerHTML = '처음 상태부터 차근차근 보여 줄게요. 잘 봐요!';
@@ -271,7 +291,7 @@
     for (const s of M.m.fix) { if (M !== mine || M.done) return; await demoStep(s, mine); }
     if (M !== mine || M.done) return;
     $('#m-hand').style.display = 'none';
-    const solved = M.m.win(M.st, SIM.derive(M.st));
+    const solved = M.drill ? M.demoSolved : M.m.win(M.st, SIM.derive(M.st));
     $('#m-demo-say').innerHTML = solved ? '✅ 이렇게 고쳐요! 이제 직접 해 볼까요?' : '이렇게 고쳐요! 이제 직접 해 볼까요?';
     if (solved) window.SND.play('success');
     $('#m-demo-end').style.display = 'flex';
@@ -396,15 +416,15 @@
     return {
       ok(msg, sfx) { if (!alive()) return; M.lastAct = performance.now(); window.SND.play(sfx || 'click'); if (msg) toast(msg); },
       wrong(msg) {
-        if (!alive()) return;
+        if (!alive() || M.demo) return;
         M.lastAct = performance.now(); M.wrong++; $('#m-wrong').textContent = '✋ ' + M.wrong;
         window.SND.play('wrong'); toast(msg, true);
         if (M.m.maxWrong && M.wrong >= M.m.maxWrong) finish(false, M.m.failMsg);
       },
       tip(msg) { if (!alive()) return; M.lastAct = performance.now(); window.SND.play('look'); toast(msg); },
       touch() { if (alive()) M.lastAct = performance.now(); },
-      win() { if (alive()) finish(true); },
-      fail(msg) { if (alive()) finish(false, msg); }
+      win() { if (!alive()) return; if (M.demo) { M.demoSolved = true; return; } finish(true); },
+      fail(msg) { if (alive() && !M.demo) finish(false, msg); }
     };
   }
 
@@ -591,13 +611,15 @@
     $('#t-tell').addEventListener('click', tellTeacher);
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
-      if (!M.drill && M.m.fix) { if (!M.demo) runDemo(); return; }
+      if (!isTrain(M.m) && M.m.fix) { if (!M.demo) runDemo(); return; }
       M.gaveUp = true;
-      finish(false, M.drill ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
+      finish(false, isTrain(M.m) ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
     });
 
     // 크게 본 화면
     $('#os-close').addEventListener('click', closeOS);
+    // 모니터 바깥(어두운 곳)을 눌러도 작게 보기
+    $('#os').addEventListener('click', (e) => { if (M && !M.demo && e.target === e.currentTarget) closeOS(); });
     $('#os-startbtn').addEventListener('click', () => { doAct('startMenu'); });
     $('#os-power').addEventListener('click', () => $('#os-power-menu').classList.toggle('on'));
     $('#os-save').addEventListener('click', () => { if (M.st.unsaved) doAct('save'); });

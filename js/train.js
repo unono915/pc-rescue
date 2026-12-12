@@ -91,7 +91,7 @@
     sc.innerHTML = ''; sc.className = 'drill-screen';
     kbMap = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    $('#m-looks-h').textContent = '🎯 훈련 목표';
+    $('#m-looks-h').textContent = mission.desk ? '📋 할 일' : '🎯 훈련 목표';
     $('#m-looks').innerHTML = '<div id="tr-goal" class="tr-goal"></div>' + (mission.mouse ? MOUSE_SVG : '');
     const c = { timers: [], rafs: [], hint: false, hintEl: () => null, onKey: null };
     const api = {
@@ -537,6 +537,6 @@
     });
   };
 
-  window.TRAIN = { start, stop, active, point, bind, flashMouse };
+  window.TRAIN = { start, stop, active, point, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H } };
   window.__train = { get cur() { return cur; } };
 })();

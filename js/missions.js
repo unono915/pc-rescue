@@ -12,10 +12,11 @@
       desc: '본체와 모니터, 멀티탭. 불빛을 살펴보고 알맞은 버튼을 눌러요.' },
     { id: 'connect', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
       desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
+    { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
+      desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원을 마우스로 직접 해요.' },
+    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: false },
     { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
       desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
-    { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: false },
-    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: false },
     { id: 'rush', name: '종합 출동', icon: '🚨', sub: '무한 모드', color: '#FFC9C0', ready: false }
   ];
 
@@ -238,6 +239,66 @@
         thanks: '와, 처음 산 날처럼 됐어요!'
       }
     ],
+    // 창·파일실: 크게 본 학생 화면 안에서 마우스로 고친다 (js/desk.js). desk: 화면 속 '출동'
+    window: [
+      {
+        id: 'window-1', drill: 'winMin', desk: true, skill: '최소화', student: '가온', seat: 3, face: '🧑‍🎓', faceBg: '#ECE6FA',
+        call: '감상문 쓰던 창이 꺼졌어요!\n다 날아갔나 봐요 😭', time: 80,
+        hints: [{ text: '창은 꺼진 게 아닐 수도 있어요. 화면 <b>맨 아래 줄</b>(작업 표시줄)을 살펴봐요.' },
+                { text: '작업 표시줄의 <b>📝 메모장</b> 단추를 눌러요.' }],
+        learn: '<b>—(최소화)</b>는 창을 끄는 게 아니라 아래 <b>작업 표시줄</b>로 내려 두는 거예요.<br>작업 표시줄 단추를 누르면 돌아와요. 끄는 건 <b>✕</b>.',
+        thanks: '다행이다! 꺼진 줄 알았어요.'
+      },
+      {
+        id: 'window-2', drill: 'winBehind', desk: true, skill: '겹친 창', student: '나래', seat: 8, face: '👩‍🎓', faceBg: '#DCEBFA',
+        call: '검색하던 창이 갑자기 없어졌어요!\n다시 검색해야 해요?', time: 80,
+        hints: [{ text: '창은 종이처럼 <b>겹쳐요</b>. 큰 창 뒤에 숨어 있을지도 몰라요.' },
+                { text: '작업 표시줄의 <b>🧭 브라우저</b> 단추를 누르면 맨 앞으로 와요.' }],
+        learn: '창은 <b>겹쳐요</b>. 뒤에 숨은 창은 작업 표시줄 단추를 누르면 <b>맨 앞</b>으로 와요.',
+        thanks: '뒤에 숨어 있었구나!'
+      },
+      {
+        id: 'window-3', drill: 'winMax', desk: true, skill: '최대화', student: '다온', seat: 12, face: '🧑‍🎓', faceBg: '#FFE3EC',
+        call: '창이 너무 작아서\n글씨가 다 안 보여요!', time: 80,
+        hints: [{ text: '창 오른쪽 위 단추 세 개(— ▢ ✕) 중에 창을 <b>크게</b> 하는 단추가 있어요.' },
+                { text: '<b>▢(최대화)</b>를 눌러요. 제목 표시줄을 두 번 눌러도 돼요.' }],
+        learn: '<b>▢(최대화)</b>를 누르면 창이 화면 가득 커져요. <b>❐</b>를 누르면 원래 크기로.<br>제목 표시줄을 두 번 눌러도 같아요.',
+        thanks: '와, 글씨가 다 보여요!'
+      },
+      {
+        id: 'window-4', drill: 'winDrag', desk: true, skill: '창 옮기기', student: '라온', seat: 5, face: '👧', faceBg: '#BFE6D6',
+        call: '창이 화면 밖으로 나가서\n✕ 단추가 안 보여요!', time: 90,
+        hints: [{ text: '창은 맨 위 <b>제목 표시줄</b>을 잡고 끌면 옮길 수 있어요.' },
+                { text: '제목 표시줄을 누른 채 <b>왼쪽으로 끌어</b> 오세요. 그다음 ✕.' }],
+        learn: '창은 맨 위 <b>제목 표시줄</b>을 잡고 <b>끌면</b> 옮겨져요.',
+        thanks: '창도 끌어서 옮길 수 있구나!'
+      },
+      {
+        id: 'window-5', drill: 'winDown', desk: true, skill: '다운로드 폴더', student: '마루', seat: 9, face: '🧑', faceBg: '#FFF0C2',
+        call: '선생님이 올린 학습지를 받았는데\n어디로 갔는지 모르겠어요!', time: 100,
+        hints: [{ text: '파일을 보려면 작업 표시줄의 <b>📁 파일 탐색기</b>를 열어요. 받은 파일은 어느 폴더로 갈까요?' },
+                { text: '파일 탐색기 → <b>⬇️ 다운로드</b> → 과학 학습지를 두 번 딸깍!' }],
+        learn: '인터넷에서 받은 파일은 보통 <b>다운로드</b> 폴더로 가요.<br>파일 탐색기 → 다운로드!',
+        thanks: '다운로드 폴더에 있었네요!'
+      },
+      {
+        id: 'window-6', drill: 'winSave', desk: true, skill: '저장 위치', student: '보라', seat: 1, face: '👩‍🎓', faceBg: '#FFD9CF',
+        call: '지난번에 저장했는데 문서 폴더에 없었어요.\n이번엔 꼭 문서 폴더에 저장하고 싶어요!', time: 100,
+        hints: [{ text: '메모장의 <b>파일</b> 메뉴에 저장이 있어요. 저장 창에서 <b>저장 위치</b>를 꼭 봐요.' },
+                { text: '파일 → 다른 이름으로 저장 → 왼쪽에서 <b>📄 문서</b> → 저장!' }],
+        learn: '저장할 때는 저장 창에서 <b>어느 폴더</b>에 <b>무슨 이름</b>으로 저장되는지 꼭 확인해요.',
+        thanks: '저장 위치를 보는 거였구나!'
+      },
+      {
+        id: 'window-7', drill: 'winTrash', desk: true, skill: '휴지통 복원', student: '새롬', seat: 10, face: '🧒', faceBg: '#E6F5EE',
+        call: '수학 숙제 파일을 실수로 지웠어요…\n영영 없어진 거죠?', time: 100,
+        hints: [{ text: '지운 파일은 바로 없어지지 않고 <b>휴지통</b>으로 가요. 바탕화면의 휴지통을 두 번 딸깍!' },
+                { text: '수학 숙제를 <b>오른쪽 클릭</b> → <b>복원</b>. ‘휴지통 비우기’는 절대 안 돼요!' }],
+        learn: '지운 파일은 <b>휴지통</b>에 남아요. 오른쪽 클릭 → <b>복원</b>하면 원래 자리로 돌아와요.<br>휴지통을 <b>비우면</b> 되살릴 수 없어요!',
+        thanks: '휴지통에 있었구나! 살았다!'
+      }
+    ],
+
     // 인터넷 상황실: init.net 이 있으면 인터넷 층이 켜진다 (sim.js N1~N8).
     // 고친 뒤에는 quiz(말 바로잡기)로 끝난다. tellOk: 선생님께 알리는 것이 정답인 출동.
     net: [
@@ -360,6 +421,16 @@
     'connect-7': [B, { plug: ['pcpower', 'pc-power'], say: '<b>본체 전원선</b>을 본체 전원 구멍에 꽂아요.' }, { plug: ['monpower', 'tap2'], say: '<b>모니터 전원선</b>을 멀티탭에 꽂아요.' },
       { plug: ['hdmi', 'gpu-hdmi'], say: '<b>HDMI 선</b>을 그래픽카드 구멍에 꽂아요.' }, { plug: ['mouse', 'mb-usb1'], say: '<b>마우스 선</b>을 USB 구멍에 꽂아요.' },
       { plug: ['keyboard', 'mb-usb2'], say: '<b>키보드 선</b>도 USB 구멍에 꽂아요.' }, F, { hot: 'pcPower', say: '마지막으로 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
+    'window-1': [{ el: 'tb-note', say: '창은 꺼진 게 아니라 아래 <b>작업 표시줄</b>로 내려가 있어요. <b>📝 메모장</b> 단추를 눌러요.' }, { wait: 800, say: '돌아왔어요!' }],
+    'window-2': [{ el: 'tb-browser', say: '브라우저는 큰 창 <b>뒤에</b> 숨어 있어요. 작업 표시줄의 <b>🧭 브라우저</b>를 눌러 맨 앞으로!' }, { wait: 800, say: '맨 앞으로 왔어요!' }],
+    'window-3': [{ el: 'btn-max-note', say: '오른쪽 위 <b>▢(최대화)</b>를 눌러 화면 가득 키워요.' }, { wait: 800, say: '글이 다 보여요!' }],
+    'window-4': [{ el: 'title-note', act: 'drag', by: [-400, 0], say: '맨 위 <b>제목 표시줄</b>을 누른 채 왼쪽으로 끌어 와요.' }, { el: 'btn-close-note', say: '이제 ✕ 가 보여요. 눌러서 닫아요.' }, { wait: 600, say: '' }],
+    'window-5': [{ el: 'tb-explorer', say: '작업 표시줄의 <b>📁 파일 탐색기</b>를 열어요.' }, { el: 'side-down', say: '받은 파일은 <b>⬇️ 다운로드</b> 폴더로 가요.' },
+      { el: 'file-과학 학습지.hwp', act: 'dbl', say: '<b>과학 학습지</b>를 두 번 딸깍!' }, { wait: 600, say: '' }],
+    'window-6': [{ el: 'note-file', say: '메모장의 <b>파일</b> 메뉴를 열어요.' }, { el: 'menu-saveas', say: '<b>다른 이름으로 저장</b>을 눌러요.' },
+      { el: 'dlg-side-docs', say: '저장 위치가 <b>다운로드</b>예요! 왼쪽에서 <b>📄 문서</b>로 바꿔요.' }, { el: 'dlg-save', say: '위치가 문서인 걸 확인하고 <b>저장</b>!' }, { wait: 600, say: '' }],
+    'window-7': [{ el: 'icon-trash', act: 'dbl', say: '지운 파일은 <b>휴지통</b>에 있어요. 두 번 딸깍!' }, { el: 'file-수학 숙제.hwp', act: 'right', say: '수학 숙제를 <b>오른쪽 클릭</b>해요.' },
+      { el: 'menu-restore', say: '<b>복원</b>을 눌러요. (비우기는 절대 안 돼요!)' }, { wait: 800, say: '바탕화면으로 돌아왔어요!' }],
     'net-1': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
     'net-2': [OPEN, { ui: '#os-bricon', dbl: true, say: '인터넷은 멀쩡해요. 닫힌 <b>브라우저</b>를 두 번 눌러 다시 열어요.' }, { wait: 900, say: '다시 열렸어요!' }],
     'net-3': [OPEN, { ui: '#os-reload', say: '화면이 옛날 그대로예요. <b>↻ 새로고침</b>(또는 F5)을 눌러요.' }, { wait: 900, say: '새 글이 보여요!' }],
