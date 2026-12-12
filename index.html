@@ -7,7 +7,7 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
 <div id="wrap">
@@ -89,6 +89,44 @@
         <p id="m-quiz-q"></p>
         <div class="quiz-opts" id="m-quiz-opts"></div>
       </div></div>
+      <div class="quiz" id="m-explain"><div class="card quiz-card explain-card">
+        <div class="title quiz-h">📘 알고 가기 · 화면은 어디서 나올까?</div>
+        <svg class="explain-pic" viewBox="0 0 640 210" aria-hidden="true">
+          <g font-family="Jua, sans-serif">
+            <text x="160" y="22" text-anchor="middle" font-size="17" fill="#3D3A4F">그래픽카드가 <tspan fill="#FF7A6B">있는</tspan> 컴퓨터</text>
+            <rect x="70" y="36" width="180" height="168" rx="12" fill="#F1EEF8" stroke="#D8D1EA" stroke-width="3"/>
+            <rect x="86" y="50" width="78" height="84" rx="6" fill="#DCD7EA"/><text x="125" y="70" text-anchor="middle" font-size="13" fill="#6E6A82">🧩 메인보드</text>
+            <rect x="104" y="92" width="34" height="14" rx="3" fill="#7FA8E0"/><text x="121" y="124" text-anchor="middle" font-size="12" fill="#A9A1C2">HDMI</text>
+            <text x="150" y="106" font-size="20" fill="#E0605A">✕</text>
+            <rect x="80" y="150" width="160" height="34" rx="6" fill="#C9C2DD"/><text x="200" y="171" text-anchor="middle" font-size="13" fill="#4A4560">🎨 그래픽카드</text>
+            <rect x="96" y="159" width="34" height="14" rx="3" fill="#7FA8E0"/>
+            <text x="138" y="173" font-size="18" fill="#3FA97A">✓</text>
+            <text x="480" y="22" text-anchor="middle" font-size="17" fill="#3D3A4F">그래픽카드가 <tspan fill="#8B84A3">없는</tspan> 컴퓨터</text>
+            <rect x="390" y="36" width="180" height="168" rx="12" fill="#F1EEF8" stroke="#D8D1EA" stroke-width="3"/>
+            <rect x="406" y="50" width="78" height="84" rx="6" fill="#DCD7EA"/><text x="445" y="70" text-anchor="middle" font-size="13" fill="#6E6A82">🧩 메인보드</text>
+            <rect x="424" y="92" width="34" height="14" rx="3" fill="#7FA8E0"/><text x="441" y="124" text-anchor="middle" font-size="12" fill="#A9A1C2">HDMI</text>
+            <text x="470" y="106" font-size="18" fill="#3FA97A">✓</text>
+            <rect x="400" y="150" width="160" height="34" rx="6" fill="none" stroke="#D8D1EA" stroke-width="2" stroke-dasharray="6 5"/><text x="480" y="171" text-anchor="middle" font-size="12" fill="#A9A1C2">빈 칸 (덮개)</text>
+          </g>
+        </svg>
+        <div class="explain-rows">
+          <p><b>🧩 메인보드</b> — 본체 속 가장 큰 판이에요. 모든 부품이 여기에 꽂혀요. 본체 뒤 <b>위쪽</b>의 USB·소리·랜선 구멍이 여기 붙어 있어요.</p>
+          <p><b>🎨 그래픽카드</b> — 화면에 나올 <b>그림만 그리는</b> 부품이에요. 메인보드에 끼워져서, 본체 뒤 <b>아래쪽</b>에 가로로 길게 보여요.</p>
+          <p><b>❓ 왜 “신호 없음”일까?</b> 대부분의 컴퓨터는 그래픽카드가 있으면 그림을 <b>그래픽카드로만</b> 내보내요. 메인보드 HDMI는 쉬는 구멍이 돼서, 선을 꽂아도 그림이 안 와요.
+            <span class="muted">화가가 새 방(그래픽카드)으로 이사 갔는데, 옛날 방(메인보드)에 가서 그림을 달라고 하는 것과 같아요.</span></p>
+        </div>
+        <button class="btn coral small" id="m-explain-ok">알겠어요! 뒤를 살펴볼게요</button>
+      </div></div>
+      <div class="hand" id="m-hand">👆</div>
+      <div class="demo-bar card" id="m-demo">
+        <div class="demo-h">🧰 수리 기사님 시범</div>
+        <div class="demo-say" id="m-demo-say"></div>
+        <div class="demo-end" id="m-demo-end">
+          <button class="btn coral small" id="m-demo-retry">🔁 직접 해 보기</button>
+          <button class="btn soft small" id="m-demo-again">👀 다시 보기</button>
+          <button class="btn soft small" id="m-demo-quit">그만하기</button>
+        </div>
+      </div>
       <div class="back-help chip" id="m-backhelp">선 끝을 끌어서 알맞은 구멍에 놓으세요</div>
 
       <!-- 크게 본 화면 -->
@@ -162,14 +200,14 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=14"></script>
-<script src="js/sim.js?v=14"></script>
-<script src="js/missions.js?v=14"></script>
-<script src="js/art.js?v=14"></script>
-<script src="js/sound.js?v=14"></script>
-<script src="js/screens.js?v=14"></script>
-<script src="js/train.js?v=14"></script>
-<script src="js/mission.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
+<script src="js/iso.js?v=17"></script>
+<script src="js/sim.js?v=17"></script>
+<script src="js/missions.js?v=17"></script>
+<script src="js/art.js?v=17"></script>
+<script src="js/sound.js?v=17"></script>
+<script src="js/screens.js?v=17"></script>
+<script src="js/train.js?v=17"></script>
+<script src="js/mission.js?v=17"></script>
+<script src="js/main.js?v=17"></script>
 </body>
 </html>

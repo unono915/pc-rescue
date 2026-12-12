@@ -138,7 +138,7 @@
     for (let i = 0; i < 3; i++) setTimeout(() => { stars.textContent += i < res.stars ? '⭐' : '☆'; if (i < res.stars) window.SND.play('star'); }, 250 + i * 260);
     $('#r-stats').textContent = res.ok && res.mission.drill ? `${res.elapsed}초 · 헛손질 ${res.wrong}번` : res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
     $('#r-learn').innerHTML = '🧠 <b>기억하기</b><br>' + res.mission.learn;
-    $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : '아직 안 됐어요… 다시 봐 주세요!'}”`;
+    $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : res.gaveUp && !res.mission.drill ? '기사님 덕분에 됐어요! 다음엔 같이 해 봐요.' : '아직 안 됐어요… 다시 봐 주세요!'}”`;
     const list = MISSIONS[res.zone.id];
     const hasNext = res.ok && res.idx + 1 < list.length;
     const nb = $('#r-next');

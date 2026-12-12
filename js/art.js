@@ -38,10 +38,13 @@
     router: (d, st) => routerLook(st),
     others: (d, st) => othersOk(st) ? '인터넷 잘 됨' : '인터넷 안 됨 (나만 그런 게 아님)',
     tap: (d, st) => st.tap ? '스위치 켜짐' : '스위치 꺼짐',
+    psu: (d, st) => st.psu ? 'I (켜짐)' : 'O (꺼짐)',
+    board: () => '본체 속 가장 큰 판 (부품이 다 여기 꽂힘)',
+    gpu: (d, st) => st.gpu ? '있음 (화면 그림 담당)' : '없음 (빈 칸 덮개)',
     keyboard: d => d.keyboardOk ? '연결됨' : '반응 없음',
     mouse: d => d.mouseOk ? '연결됨' : '반응 없음'
   };
-  const LOOK_NAME = { pcLed: '본체 불빛', monLed: '모니터 불빛', screen: '화면', tap: '멀티탭', keyboard: '키보드', mouse: '마우스',
+  const LOOK_NAME = { pcLed: '본체 불빛', monLed: '모니터 불빛', screen: '화면', tap: '멀티탭', psu: '본체 파워 스위치', board: '메인보드', gpu: '그래픽카드', keyboard: '키보드', mouse: '마우스',
     net: '연결 아이콘', router: '공유기 불빛', others: '옆 사람 기기' };
 
   /* ---------------- 인터넷 출동: 작은 화면 속 브라우저와 연결 아이콘 ---------------- */
@@ -293,15 +296,25 @@
     el(F, 'rect', { x: 26, y: 3, width: 15, height: 12, rx: 0.8, fill: '#DCD7EA' });
     el(F, 'circle', { cx: 30, cy: 9.5, r: 0, fill: 'none' });
     for (let i = 0; i < 4; i++) el(F, 'line', { x1: 27.5, y1: 4.6 + i * 0.9, x2: 30, y2: 4.6 + i * 0.9, stroke: '#C2BBD6', 'stroke-width': 0.3 });
+    // 파워 스위치 (I = 켜짐, O = 꺼짐) — 눌린 쪽이 아래로 들어간다
+    const psG = g(F, { 'data-hot': 'psu', 'data-look': 'psu', class: 'hot' });
+    el(psG, 'rect', { x: 26.8, y: 8.6, width: 3.4, height: 5, rx: 0.5, fill: '#3D3A4F' });
+    el(psG, 'rect', { x: 27.2, y: st.psu ? 8.9 : 11.2, width: 2.6, height: 2.2, rx: 0.3, fill: st.psu ? '#FF7A6B' : '#6E6A82' });
+    el(psG, 'rect', { x: 27.2, y: st.psu ? 11.2 : 8.9, width: 2.6, height: 2.2, rx: 0.3, fill: '#4A4560' });
+    el(psG, 'text', { x: 28.5, y: 10.5, 'font-size': 1.4, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700 }, 'I');
+    el(psG, 'text', { x: 28.5, y: 12.8, 'font-size': 1.3, 'text-anchor': 'middle', fill: '#C9C3D9' }, 'O');
+    el(psG, 'rect', { x: 25.6, y: 7.6, width: 5.8, height: 7, fill: 'transparent' });
+    el(F, 'text', { x: 28.5, y: 16.6, 'font-size': 1.1, 'text-anchor': 'middle', fill: '#6E6A82', 'font-family': 'Jua, sans-serif' }, '스위치');
     // 메인보드 I/O
-    el(F, 'rect', { x: 4, y: 6, width: 18, height: 26, rx: 0.8, fill: '#DCD7EA' });
+    el(g(F, { 'data-look': 'board' }), 'rect', { x: 4, y: 6, width: 18, height: 26, rx: 0.8, fill: '#DCD7EA' });
     el(F, 'text', { x: 13, y: 5.2, 'font-size': 1.4, 'text-anchor': 'middle', fill: '#8B84A3', 'font-family': 'Jua, sans-serif' }, '메인보드');
     // 확장 슬롯 / 그래픽카드
     for (let i = 0; i < 4; i++) el(F, 'rect', { x: 4, y: 40 + i * 4, width: 36, height: 3, rx: 0.3, fill: '#E3DFEE', stroke: '#CFC8E0', 'stroke-width': 0.2 });
     if (st.gpu) {
-      el(F, 'rect', { x: 4, y: 46, width: 36, height: 8, rx: 0.6, fill: '#C9C2DD', stroke: '#B1A9C9', 'stroke-width': 0.3 });
+      el(g(F, { 'data-look': 'gpu' }), 'rect', { x: 4, y: 46, width: 36, height: 8, rx: 0.6, fill: '#C9C2DD', stroke: '#B1A9C9', 'stroke-width': 0.3 });
       el(F, 'text', { x: 30, y: 51.2, 'font-size': 1.4, 'text-anchor': 'start', fill: '#6E6A82', 'font-family': 'Jua, sans-serif' }, '그래픽카드');
     } else {
+      el(g(F, { 'data-look': 'gpu' }), 'rect', { x: 4, y: 40, width: 36, height: 15, fill: 'transparent' });
       el(F, 'text', { x: 22, y: 51.5, 'font-size': 1.3, 'text-anchor': 'middle', fill: '#A9A1C2', 'font-family': 'Jua, sans-serif' }, '(그래픽카드 없음 — 빈 칸 덮개)');
     }
     // 발

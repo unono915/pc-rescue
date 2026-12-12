@@ -8,6 +8,7 @@
  *  D5 모니터 입력 신호(HDMI/DP)가 실제로 꽂은 선과 같아야 화면이 나온다.
  *  D6 절전 모드는 키보드·마우스(또는 전원 버튼 짧게)로 깨운다. 전원 버튼을 길게 누르면 강제로 꺼진다.
  *  D7 이어폰은 초록 단자(소리 출력), 분홍 단자는 마이크(소리 입력)다.
+ *  D8 본체 뒤 전원선 옆 파워 스위치가 O(꺼짐)이면 본체에 전기가 안 들어간다. I 가 켜짐이다.
  *  N1~N8 인터넷 규칙은 st.net 이 있는 출동에서만 쓴다 (design/rules.md).
  *  N1 길: 기기 → (랜선 또는 와이파이) → 공유기 → 학교 밖 인터넷(통신사) → 사이트. 한 곳만 끊겨도 안 된다.
  *  N2 와이파이는 '선 없이 공유기와 잇는 방법'일 뿐 인터넷 그 자체가 아니다. 랜선 컴퓨터에는 와이파이가 없어도 된다.
@@ -70,6 +71,7 @@
   function create(init) {
     const st = Object.assign({
       tap: true,          // 멀티탭 스위치
+      psu: true,          // 본체 뒤 파워 스위치 (I/O, D8)
       gpu: true,          // 그래픽카드 있음
       pcOn: true,         // 본체 켜짐(전기 있을 때)
       sleep: false,       // 절전 중
@@ -139,7 +141,7 @@
   const at = (st, id) => st.cables[id] || null;
 
   function derive(st) {
-    const pcPower = st.tap && at(st, 'pcpower') === 'pc-power';
+    const pcPower = st.tap && st.psu !== false && at(st, 'pcpower') === 'pc-power';
     const monPower = st.tap && !!(at(st, 'monpower') && at(st, 'monpower').startsWith('tap'));
     const pcRunning = pcPower && st.pcOn;
     const monitorOn = monPower && st.monOn;
@@ -206,6 +208,17 @@
           // 전기가 돌아오면 본체는 꺼진 채로 기다리고, 모니터는 마지막 상태를 기억한다
           if (!before.pcPower) st.pcOn = false;
         }
+        break;
+      case 'psu': // 본체 뒤 파워 스위치 (D8)
+        st.psu = !st.psu;
+        if (!st.psu && before.pcRunning) {
+          st.pcOn = false; st.forced = true; st.sleep = false; st.startMenu = false;
+          if (st.unsaved && !st.saved) st.lostWork = true;
+          r.wrong = true; r.sfx = 'off'; r.msg = '켜져 있던 본체의 파워 스위치를 꺼 버렸어요!';
+        } else if (st.psu) {
+          if (!before.pcPower) st.pcOn = false; // 전기가 들어와도 앞 전원 버튼을 눌러야 켜진다
+          r.msg = '파워 스위치를 I 로 켰어요. 이제 앞에서 본체 전원 버튼을 눌러요.';
+        } else r.msg = '파워 스위치를 O 로 껐어요.';
         break;
       case 'wake': // 키보드·마우스 (D6)
         if (arg === 'keyboard' && !before.keyboardOk) { r.msg = '키보드를 눌러도 반응이 없어요. 선이 빠졌나?'; r.sfx = 'dud'; break; }

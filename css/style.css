@@ -304,3 +304,22 @@ button{font:inherit;color:inherit}
 .os-tog.on{background:#5B9BD5;color:#fff}
 .toolbar .tool{white-space:nowrap}
 .os-marks button.cur{background:#ECE6FA;font-weight:700}
+/* 뒤에서 보기: 바닥의 선을 가리지 않게 살펴본 것 목록을 짧게 */
+#scr-mission.back .looks{max-height:122px;overflow-y:auto;scrollbar-width:thin}
+/* 알고 가기 (메인보드·그래픽카드) */
+.explain-card{width:720px}
+.explain-pic{width:100%;height:auto;margin:6px 0 2px}
+.explain-rows p{font-size:17px;line-height:1.6;margin:8px 0}
+.explain-rows .muted{display:block;font-size:15px;margin-top:2px}
+#m-explain-ok{display:block;margin:14px auto 0}
+.explain-btn{margin-top:8px;font-size:14px;padding:5px 10px;width:100%;white-space:nowrap;box-shadow:0 3px 0 rgba(61,58,79,.12);border:2px solid #ECE6FA}
+/* 수리 기사님 시범 */
+.hand{position:absolute;display:none;z-index:30;font-size:46px;line-height:1;pointer-events:none;transform:translate(-14px,-4px);transition:left .7s ease-in-out,top .7s ease-in-out;filter:drop-shadow(0 4px 4px rgba(61,58,79,.3))}
+.hand.tap{transform:translate(-14px,-4px) scale(.82)}
+.hand.grab{transform:translate(-14px,-4px) scale(.9)}
+.demo-bar{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:640px;padding:14px 22px;z-index:25;display:none;text-align:center;border:3px solid var(--coral)}
+#scr-mission.demo .demo-bar{display:block}
+#scr-mission.demo::after{content:'';position:absolute;inset:0;z-index:24}
+.demo-h{font-family:var(--font-title);color:var(--coral);font-size:18px}
+.demo-say{font-size:20px;line-height:1.5;margin-top:4px;min-height:30px}
+.demo-end{display:none;gap:10px;justify-content:center;margin-top:12px}

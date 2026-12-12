@@ -5,7 +5,8 @@
   const { el, g, defs } = window.ISO;
   const SIM = window.SIM, ART = window.ART;
 
-  const TRAY = [[90, 520], [190, 520], [290, 520], [90, 640], [190, 640], [290, 640], [390, 640]];
+  // 바닥에 빠진 선 자리 (뒤에서 보기에서 살펴본 것 카드 아래쪽)
+  const TRAY = [[90, 555], [190, 555], [290, 555], [90, 665], [190, 665], [290, 665], [390, 665]];
   const HOLD_MS = 1600;
   const IDLE_HINT_MS = 12000;
 
@@ -33,6 +34,8 @@
     $('#scr-mission').classList.toggle('net', M.net);
     $('#os').classList.toggle('net', M.net);
     $('#m-quiz').classList.remove('on');
+    $('#m-explain').classList.remove('on');
+    $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     $('#t-tell').classList.remove('pulse-btn');
     $('#os-netfly').classList.remove('on');
     $('#t-giveup').textContent = M.drill ? '🏳️ 그만하기' : '🧰 수리 맡기기';
@@ -41,8 +44,10 @@
     $('#m-where').textContent = `${zone.icon} ${zone.name} · ${mission.drill ? '훈련' : '출동'} ${idx + 1}`;
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
       <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
-      <div class="say">“${mission.call}”</div>`;
+      <div class="say">“${mission.call}”</div>${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
     $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div>';
+    // 호출 카드가 길어지면 살펴본 것 카드를 그만큼 아래로
+    const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
     syncPath();
     $('#m-wrong').textContent = '✋ 0';
     $('#m-coach').classList.remove('on');
@@ -52,6 +57,7 @@
     // 구역 첫 출동에서는 처음부터 살펴보기 안내
     if (M.drill) window.TRAIN.start(mission, drillCtx());
     if (idx === 0) showHint(0, true);
+    if (mission.explain) { $('#m-explain-btn').onclick = openExplain; openExplain(); }
     cancelAnimationFrame(raf);
     let last = performance.now();
     const loop = (now) => {
@@ -67,7 +73,7 @@
         if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); syncOS(); syncPath(); } }
       }
       // 기다리는 마음
-      if (!M.quiz) M.patience = Math.max(0, 1 - (now - M.t0) / (M.m.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
+      if (!M.quiz && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.m.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
       $('#m-patience').style.width = (M.patience * 100).toFixed(1) + '%';
       // 오래 멈춰 있으면 첫 힌트
       if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) showHint(0);
@@ -83,6 +89,17 @@
     raf = requestAnimationFrame(loop);
   }
 
+  // 알고 가기 카드: 읽는 동안은 기다리는 마음이 줄지 않는다
+  function openExplain() { if (!M || M.explainAt) return; M.explainAt = performance.now(); $('#m-explain').classList.add('on'); }
+  function closeExplain() {
+    if (!M || !M.explainAt) return;
+    M.t0 += performance.now() - M.explainAt; M.lastAct = performance.now(); M.explainAt = 0;
+    $('#m-explain').classList.remove('on');
+  }
+  $('#m-explain-ok').addEventListener('click', closeExplain);
+  $('#m-demo-retry').addEventListener('click', () => endDemo(true));
+  $('#m-demo-again').addEventListener('click', () => { if (M && M.demo) runDemo(); });
+  $('#m-demo-quit').addEventListener('click', () => endDemo(false));
   function stop() { if (window.TRAIN) window.TRAIN.stop(); if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); $('#m-quiz').classList.remove('on'); }
 
   function setView(v) {
@@ -91,6 +108,7 @@
     $('#t-front').classList.toggle('on', v === 'front');
     $('#t-back').classList.toggle('on', v === 'back');
     $('#m-backhelp').style.display = v === 'back' ? 'inline-flex' : 'none';
+    $('#scr-mission').classList.toggle('back', v === 'back');
     if (M.target === 'viewBack' && v === 'back') M.target = null;
     render();
   }
@@ -181,6 +199,92 @@
     return r;
   }
 
+
+  /* ---------------- 수리 기사님 시범 ---------------- */
+  // 처음 상태로 되돌린 뒤 손가락이 실제 단추·선을 움직이며 한 단계씩 보여 준다
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  function stageXY(elm) {
+    const r = $('#stage').getBoundingClientRect(), sc = r.width / 1280, b = elm.getBoundingClientRect();
+    return [(b.left + b.width / 2 - r.left) / sc, (b.top + b.height / 2 - r.top) / sc];
+  }
+  async function handTo(p) {
+    const h = $('#m-hand'); h.style.display = 'block';
+    h.style.left = p[0] + 'px'; h.style.top = p[1] + 'px';
+    await wait(750);
+  }
+  async function tap() { const h = $('#m-hand'); h.classList.add('tap'); await wait(220); h.classList.remove('tap'); }
+  function hotEl(id) { return svg().querySelector(`[data-hot="${id}"]`); }
+  const HOT_ACT = { monPower: ['monPower'], monInput: ['monInput'], tap: ['tap'], psu: ['psu'], pcPower: ['pcPowerShort'], keyboard: ['wake', 'keyboard'], router: ['routerPower'], routerReset: ['routerReset'] };
+  async function demoStep(s, mine) {
+    $('#m-demo-say').innerHTML = s.say || '';
+    if (s.say) await wait(900);
+    if (M !== mine) return;
+    if (s.view) {
+      await handTo(stageXY($(s.view === 'back' ? '#t-back' : '#t-front'))); await tap();
+      setView(s.view);
+    } else if (s.hot) {
+      const e = hotEl(s.hot); if (e) { await handTo(stageXY(e)); await tap(); }
+      if (s.hot === 'screen') openOS(); else doAct(...HOT_ACT[s.hot]);
+    } else if (s.look) {
+      const e = svg().querySelector(`[data-look="${s.look}"]`); if (e) await handTo(stageXY(e));
+      const d = SIM.derive(M.st); addLook(s.look, ART.LOOK_NAME[s.look], ART.LOOK[s.look](d, M.st), lookTone(s.look, d, M.st));
+    } else if (s.ui) {
+      const e = $(s.ui); await handTo(stageXY(e)); await tap();
+      if (s.dbl) { await tap(); e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); } else e.click();
+    } else if (s.plug) {
+      const [id, port] = s.plug, a = M.back.anchors[id] || [600, 120], from = endPos(id, M.back), to = M.back.pos[port];
+      await handTo(from);
+      const n = svg().querySelector(`[data-cable="${id}"]`);
+      if (n && to) {
+        n.querySelectorAll('text').forEach(t => t.setAttribute('display', 'none'));
+        const h = $('#m-hand'); h.classList.add('grab'); h.style.transition = 'none';
+        const t0 = performance.now(), T = 1100;
+        await new Promise(res => {
+          const stepf = (now) => {
+            const k = Math.min(1, (now - t0) / T), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+            const p = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e];
+            n.querySelector('.cable-line').setAttribute('d', cablePath(a, p, false));
+            n.querySelector('.plug-head').setAttribute('transform', `translate(${p[0] - from[0]} ${p[1] - from[1]})`);
+            h.style.left = p[0] + 'px'; h.style.top = p[1] + 'px';
+            if (k < 1 && M === mine) requestAnimationFrame(stepf); else res();
+          };
+          requestAnimationFrame(stepf);
+        });
+        h.style.transition = ''; h.classList.remove('grab');
+      }
+      doAct('plug', { cable: id, port });
+    }
+    if (s.wait) await wait(s.wait); else await wait(1100);
+  }
+  async function runDemo() {
+    const mine = M;
+    M.demo = true; M.demoAt = performance.now();
+    // 처음 상태로
+    closeOS(); $('#m-coach').classList.remove('on'); $('#m-explain').classList.remove('on'); $('#m-quiz').classList.remove('on');
+    M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0;
+    $('#m-looks').innerHTML = '<div class="muted">수리 기사님이 살펴보는 중…</div>'; syncPath();
+    setView('front');
+    $('#scr-mission').classList.add('demo');
+    $('#m-demo-end').style.display = 'none';
+    $('#m-demo-say').innerHTML = '처음 상태부터 차근차근 보여 줄게요. 잘 봐요!';
+    await wait(1600);
+    for (const s of M.m.fix) { if (M !== mine || M.done) return; await demoStep(s, mine); }
+    if (M !== mine || M.done) return;
+    $('#m-hand').style.display = 'none';
+    const solved = M.m.win(M.st, SIM.derive(M.st));
+    $('#m-demo-say').innerHTML = solved ? '✅ 이렇게 고쳐요! 이제 직접 해 볼까요?' : '이렇게 고쳐요! 이제 직접 해 볼까요?';
+    if (solved) window.SND.play('success');
+    $('#m-demo-end').style.display = 'flex';
+  }
+  function endDemo(retry) {
+    if (!M || !M.demo) return;
+    const z = M.zone, m = M.m, i = M.idx, cb = onEnd;
+    $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
+    if (retry) { start(z, m, i, cb); M.pointerHint = true; M.watched = true; toast('본 대로 직접 해 봐요! (시범을 봐서 별 하나는 빠져요)'); return; }
+    M.demo = false; M.gaveUp = true;
+    finish(false, '수리 기사님이 고치는 걸 봤죠? 다음엔 직접 해 봐요!');
+  }
+
   /* ---------------- 인터넷 상황실 ---------------- */
   // 브라우저로 사이트를 열면 그 결과도 살펴본 것이 된다
   function netLooksAfter(a) {
@@ -245,7 +349,7 @@
   }
 
   function check() {
-    if (!M || M.done || M.drill || M.quiz) return;
+    if (!M || M.done || M.drill || M.quiz || M.demo) return;
     const d = SIM.derive(M.st);
     if (M.net) {
       if (!M.m.win(M.st, d)) return;
@@ -327,6 +431,7 @@
     if (!was || was.value !== value) window.SND.play('look');
     const box = $('#m-looks');
     box.innerHTML = [...M.looks.values()].map(l => `✅ ${l.name} — <b class="${l.tone}">${l.value}</b>`).join('<br>');
+    box.scrollTop = box.scrollHeight; // 뒤에서 보기에서는 목록이 짧으니 새로 본 것이 보이게
     syncPath();
   }
   function lookTone(key, d, st) {
@@ -334,6 +439,8 @@
     if (key === 'monLed') return d.monLed === 'on' ? 'ok' : d.monLed === 'blink' ? 'mid' : 'bad';
     if (key === 'screen') return d.screen === 'desktop' ? 'ok' : (d.screen === 'boot' ? 'mid' : 'bad');
     if (key === 'tap') return st.tap ? 'ok' : 'bad';
+    if (key === 'psu') return st.psu ? 'ok' : 'bad';
+    if (key === 'board' || key === 'gpu') return 'ok';
     if (key === 'net') return d.net === 'ok' ? 'ok' : (d.net === 'no-internet' ? 'mid' : 'bad');
     if (key === 'router') return st.net.router === 'boot' ? 'mid' : (st.net.router === 'on' && !st.net.routerHung && st.net.outside ? 'ok' : 'bad');
     if (key === 'others') return st.net.router === 'on' && !st.net.routerHung && st.net.outside ? 'ok' : 'bad';
@@ -451,6 +558,7 @@
       if (id === 'monPower') doAct('monPower');
       else if (id === 'monInput') doAct('monInput');
       else if (id === 'tap') doAct('tap');
+      else if (id === 'psu') doAct('psu');
       else if (id === 'keyboard') doAct('wake', 'keyboard');
       else if (id === 'mouse') doAct('wake', 'mouse');
       else if (id === 'screen') openOS();
@@ -483,6 +591,7 @@
     $('#t-tell').addEventListener('click', tellTeacher);
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
+      if (!M.drill && M.m.fix) { if (!M.demo) runDemo(); return; }
       M.gaveUp = true;
       finish(false, M.drill ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
     });

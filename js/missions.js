@@ -153,6 +153,16 @@
         learn: '컴퓨터는 <b>시작 → 전원 → 시스템 종료</b>로 꺼요.<br>끄기 전에 <b>저장</b>부터!',
         thanks: '감상문도 저장했어요. 내일 이어서 써야지.',
         fail: (st) => st.lostWork ? '저장하지 않은 감상문이 날아갔어요.' : (st.forced ? '강제로 꺼서 컴퓨터가 놀랐어요.' : null)
+      },
+      {
+        id: 'power-7', student: '시윤', seat: 10, face: '🧑‍🎓', faceBg: '#FFE3EC',
+        call: '본체 버튼을 아무리 눌러도 조용해요.\n멀티탭은 분명 켜져 있어요!',
+        init: { psu: false, pcOn: false }, time: 90,
+        win: desktop,
+        hints: [{ text: '멀티탭은 켜져 있고 모니터도 켜져요. 그럼 전기가 본체 <b>안으로</b> 들어가는 곳은요? 본체 뒤를 살펴보세요.' },
+                { text: '<b>뒤에서 보기</b> → 본체 전원선 옆 작은 스위치가 <b>O</b>(꺼짐)예요. <b>I</b> 쪽으로 켠 다음, 앞에서 본체 전원 버튼을 눌러요.', target: 'viewBack' }],
+        learn: '본체 뒤 전원선 옆에 <b>파워 스위치</b>가 있어요. <b>I</b>는 켜짐, <b>O</b>는 꺼짐.<br>O 이면 앞 전원 버튼을 눌러도 조용해요. I 로 켜고 앞 버튼을 눌러요.',
+        thanks: '뒤에도 스위치가 있었구나! 청소하다 눌렸나 봐요.'
       }
     ],
     connect: [
@@ -167,17 +177,17 @@
         thanks: '선이 빠져 있었네요!'
       },
       {
-        id: 'connect-2', student: '태민', seat: 11, face: '🧑‍🎓', faceBg: '#BFE6D6',
+        id: 'connect-2', explain: 'board', student: '태민', seat: 11, face: '🧑‍🎓', faceBg: '#BFE6D6',
         call: '선은 분명히 꽂았는데\n아직도 “신호 없음”이에요!',
         init: { cables: { hdmi: 'mb-hdmi' } }, good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
         win: desktop,
         hints: [{ text: 'HDMI 구멍이 본체 뒤에 두 개 있어요. 위쪽은 메인보드, 아래쪽 긴 판은 그래픽카드예요.' },
                 { text: '그래픽카드가 있는 컴퓨터는 그래픽카드 쪽으로 화면이 나와요. 아래쪽 HDMI로 옮겨 꽂으세요.', target: 'viewBack' }],
-        learn: '<b>그래픽카드가 있으면</b> 아래쪽 그래픽카드 단자에,<br>없으면 메인보드 단자에 꽂아요.',
+        learn: '<b>그래픽카드</b>는 화면 그림만 그리는 부품이에요. 그래픽카드가 있으면 그림이 <b>그래픽카드로만</b> 나와서,<br>아래쪽 그래픽카드 단자에 꽂아야 해요. 없으면 메인보드 단자에 꽂아요.',
         thanks: '구멍이 두 개라 헷갈렸어요.'
       },
       {
-        id: 'connect-3', student: '수아', seat: 2, face: '👩‍🎓', faceBg: '#FFD9CF',
+        id: 'connect-3', explain: 'board', student: '수아', seat: 2, face: '👩‍🎓', faceBg: '#FFD9CF',
         call: '이 컴퓨터는 좀 달라 보여요.\n모니터 선 어디에 꽂아요?',
         init: { gpu: false, cables: { hdmi: null } }, loose: ['hdmi'], good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
         win: desktop,
@@ -324,6 +334,41 @@
       }
     ]
   };
+
+  /* 수리 맡기기를 누르면 수리 기사님이 처음 상태부터 직접 고치는 모습을 보여 준다.
+   * view: 앞/뒤 보기 버튼 · hot: 그림 속 누를 곳 · plug: [선, 구멍] 끌어서 꽂기
+   * ui: 크게 본 화면·도구 버튼 (dbl 이면 두 번 클릭) · look: 살펴보기 · wait: 기다리기 */
+  const B = { view: 'back', say: '먼저 <b>뒤에서 보기</b>로 본체 뒤를 봐요.' };
+  const F = { view: 'front', say: '<b>앞에서 보기</b>로 돌아와요.' };
+  const OPEN = { hot: 'screen', say: '화면을 눌러 <b>크게</b> 봐요.' };
+  const FIXES = {
+    'power-1': [{ hot: 'monPower', say: '모니터 아래 <b>모니터 전원 버튼</b>을 눌러요.' }],
+    'power-2': [{ hot: 'pcPower', say: '본체 앞 <b>전원 버튼</b>을 짧게 한 번 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
+    'power-3': [{ hot: 'tap', say: '멀티탭 <b>스위치</b>가 꺼져 있어요. 먼저 켜요.' }, { hot: 'pcPower', say: '이제 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
+    'power-4': [{ hot: 'keyboard', say: '불빛이 깜빡이면 잠든 거예요. <b>키보드</b>를 아무거나 눌러 깨워요.' }],
+    'power-5': [B, { plug: ['monpower', 'tap3'], say: '바닥에 빠진 <b>모니터 전원선</b>을 멀티탭 빈 구멍에 꽂아요.' }, F],
+    'power-6': [OPEN, { ui: '#os-save', say: '글이 남아 있으면 먼저 <b>저장</b>해요.' }, { ui: '#os-startbtn', say: '<b>시작</b> 단추를 눌러요.' },
+      { ui: '#os-power', say: '<b>전원</b> 단추를 눌러요.' }, { ui: '[data-os=shutdown]', say: '<b>시스템 종료</b>를 눌러요.' }, { wait: 2600, say: '컴퓨터가 스스로 꺼질 때까지 기다려요…' }],
+    'power-7': [B, { hot: 'psu', say: '전원선 옆 <b>파워 스위치</b>가 O(꺼짐)예요. <b>I</b> 쪽으로 켜요.' }, F,
+      { hot: 'pcPower', say: '앞에서 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
+    'connect-1': [B, { plug: ['hdmi', 'gpu-hdmi'], say: '빠진 <b>HDMI 선</b>을 아래쪽 <b>그래픽카드</b> HDMI 구멍에 꽂아요.' }, F],
+    'connect-2': [B, { plug: ['hdmi', 'gpu-hdmi'], say: 'HDMI 선이 <b>메인보드</b>(위쪽)에 꽂혀 있어요. 아래쪽 <b>그래픽카드</b> 구멍으로 옮겨요.' }, F],
+    'connect-3': [B, { plug: ['hdmi', 'mb-hdmi'], say: '그래픽카드가 없어요. HDMI 선을 위쪽 <b>메인보드</b> 구멍에 꽂아요.' }, F],
+    'connect-4': [B, { plug: ['mouse', 'mb-usb1'], say: '<b>마우스 선</b>을 USB 구멍에 꽂아요.' }, { plug: ['keyboard', 'mb-usb2'], say: '<b>키보드 선</b>도 다른 USB 구멍에 꽂아요.' }, F],
+    'connect-5': [B, { plug: ['headset', 'jack-green'], say: '이어폰이 <b>분홍</b>(마이크)에 꽂혀 있어요. <b>초록</b> 구멍으로 옮겨요.' }, F],
+    'connect-6': [{ hot: 'monInput', say: '모니터 <b>입력 단추</b>를 눌러 꽂은 선(HDMI)에 맞춰요.' }],
+    'connect-7': [B, { plug: ['pcpower', 'pc-power'], say: '<b>본체 전원선</b>을 본체 전원 구멍에 꽂아요.' }, { plug: ['monpower', 'tap2'], say: '<b>모니터 전원선</b>을 멀티탭에 꽂아요.' },
+      { plug: ['hdmi', 'gpu-hdmi'], say: '<b>HDMI 선</b>을 그래픽카드 구멍에 꽂아요.' }, { plug: ['mouse', 'mb-usb1'], say: '<b>마우스 선</b>을 USB 구멍에 꽂아요.' },
+      { plug: ['keyboard', 'mb-usb2'], say: '<b>키보드 선</b>도 USB 구멍에 꽂아요.' }, F, { hot: 'pcPower', say: '마지막으로 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
+    'net-1': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
+    'net-2': [OPEN, { ui: '#os-bricon', dbl: true, say: '인터넷은 멀쩡해요. 닫힌 <b>브라우저</b>를 두 번 눌러 다시 열어요.' }, { wait: 900, say: '다시 열렸어요!' }],
+    'net-3': [OPEN, { ui: '#os-reload', say: '화면이 옛날 그대로예요. <b>↻ 새로고침</b>(또는 F5)을 눌러요.' }, { wait: 900, say: '새 글이 보여요!' }],
+    'net-4': [OPEN, { ui: '[data-site=search]', say: '학교 누리집만 안 돼요. <b>다른 사이트</b>를 열어 봐요.' }, { wait: 900, say: '다른 사이트는 열려요. 그 사이트만 점검 중이었어요.' }],
+    'net-5': [OPEN, { ui: '#os-neticon', say: '아이콘이 ✈️ 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
+    'net-6': [{ hot: 'router', say: '집 <b>공유기 전원</b>을 꺼요.' }, { wait: 3300, say: '조금 기다려요… (하나, 둘, 셋)' }, { hot: 'router', say: '다시 <b>켜요</b>.' }, { wait: 4600, say: '공유기가 켜지는 동안 기다려요…' }],
+    'net-7': [{ look: 'others', say: '먼저 <b>옆 친구 기기</b>도 안 되는지 봐요. 친구도 안 돼요!' }, { ui: '#t-tell', say: '모두 안 되면 학교 밖 인터넷 문제예요. <b>선생님께 알리기</b>!' }, { wait: 600, say: '' }]
+  };
+  Object.values(MISSIONS).forEach(list => list.forEach(m => { if (FIXES[m.id]) m.fix = FIXES[m.id]; }));
 
   window.DATA = { ZONES, MISSIONS };
 })();
