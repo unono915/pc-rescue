@@ -1,0 +1,164 @@
+/* 구역과 출동 데이터. 새 출동은 여기에 같은 모양으로 더하면 된다.
+ * init: SIM.create 에 넘길 처음 상태 / win(st,d): 해결 조건 / hints: [일반 힌트, 콕 집는 힌트(target)]
+ * loose: 바닥에 빠져 있는 선(뒤에서 보기) / good: 원래 맞는 자리(뽑으면 헛손질)
+ */
+(function () {
+  'use strict';
+
+  const ZONES = [
+    { id: 'train', name: '훈련소', icon: '🎯', sub: '마우스·키보드', color: '#FFD9CF', ready: false },
+    { id: 'power', name: '전원실', icon: '⚡', sub: '켜기·끄기', color: '#FFF0C2', ready: true,
+      desc: '본체와 모니터, 멀티탭. 불빛을 살펴보고 알맞은 버튼을 눌러요.' },
+    { id: 'connect', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
+      desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
+    { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: false },
+    { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: false },
+    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: false },
+    { id: 'rush', name: '종합 출동', icon: '🚨', sub: '무한 모드', color: '#FFC9C0', ready: false }
+  ];
+
+  const desktop = (st, d) => d.screen === 'desktop';
+
+  const MISSIONS = {
+    power: [
+      {
+        id: 'power-1', student: '민준', seat: 3, face: '🧑‍🎓', faceBg: '#BCD9F2',
+        call: '컴퓨터가 고장났어요!\n화면이 아예 까매요 😭',
+        init: { monOn: false }, time: 60,
+        win: desktop,
+        hints: [{ text: '본체와 모니터의 불빛을 하나씩 살펴보세요. 마우스를 올리면 보여요.' },
+                { text: '본체 불빛은 켜졌는데 모니터 불빛이 없네요. 모니터 오른쪽 아래 전원 버튼을 눌러 보세요.', target: 'monPower' }],
+        learn: '본체와 모니터는 <b>전원이 따로</b>예요.<br>화면이 까마면 먼저 <b>모니터 불빛</b>을 보세요.',
+        thanks: '헐… 고장 아니었네요? 고마워요!'
+      },
+      {
+        id: 'power-2', student: '지우', seat: 5, face: '👩‍🎓', faceBg: '#FFD9CF',
+        call: '모니터는 켜졌는데\n“신호 없음”만 떠요.',
+        init: { pcOn: false }, time: 60,
+        win: desktop,
+        hints: [{ text: '모니터는 켜져 있어요. 그럼 화면을 보내 줄 쪽은요?' },
+                { text: '본체 불빛이 꺼져 있어요. 본체 앞의 동그란 전원 버튼을 짧게 딸깍 눌러 보세요.', target: 'pcPower' }],
+        learn: '“신호 없음”은 모니터가 <b>본체에게서 화면을 못 받는다</b>는 뜻이에요.<br>본체가 꺼져 있는지 먼저 보세요.',
+        thanks: '본체가 꺼져 있던 거였구나!'
+      },
+      {
+        id: 'power-3', student: '하준', seat: 9, face: '🧑‍🎓', faceBg: '#BFE6D6',
+        call: '아무것도 안 켜져요.\n버튼을 눌러도 조용해요…',
+        init: { tap: false, pcOn: false }, time: 90,
+        win: desktop,
+        hints: [{ text: '본체도 모니터도 반응이 없다면, 둘 다에 전기를 주는 곳이 있어요.' },
+                { text: '책상 아래 멀티탭 스위치가 꺼져 있어요. 켠 다음 본체 전원 버튼도 눌러야 해요.', target: 'tap' }],
+        learn: '모두 조용하면 <b>멀티탭 스위치</b>부터!<br>전기가 돌아와도 본체는 <b>전원 버튼</b>을 눌러야 켜져요.',
+        thanks: '발로 스위치를 건드렸나 봐요. 헤헤.'
+      },
+      {
+        id: 'power-4', student: '서윤', seat: 12, face: '👩‍🎓', faceBg: '#F8E3A3',
+        call: '잠깐 화장실 다녀왔더니\n화면이 꺼졌어요. 숙제 쓰던 중인데…',
+        init: { sleep: true, unsaved: true }, time: 60,
+        win: (st, d) => d.screen === 'desktop' && !st.lostWork,
+        hints: [{ text: '불빛이 꺼진 게 아니라 깜빡이고 있어요. 컴퓨터가 잠깐 잠든 거예요.' },
+                { text: '잠든 컴퓨터는 키보드를 누르거나 마우스를 딸깍하면 깨어나요. 전원 버튼을 길게 누르면 숙제가 날아가요!', target: 'keyboard' }],
+        learn: '불빛이 <b>깜빡이면</b> 잠든 거예요(절전 모드).<br><b>키보드나 마우스</b>로 깨우면 하던 일이 그대로 있어요.',
+        thanks: '휴, 숙제 그대로 있어요!',
+        fail: (st) => st.lostWork ? '강제로 꺼서 숙제가 날아갔어요.' : null
+      },
+      {
+        id: 'power-5', student: '도윤', seat: 1, face: '🧑‍🎓', faceBg: '#D8CEF2',
+        call: '모니터 버튼을 아무리 눌러도\n안 켜져요! 진짜 고장이죠?',
+        init: { cables: { monpower: null } }, time: 90, loose: ['monpower'], good: {},
+        win: desktop,
+        hints: [{ text: '버튼을 눌러도 반응이 없다면, 버튼이 문제일까요 전기가 문제일까요?' },
+                { text: '뒤에서 보기를 눌러 보세요. 모니터 전원선 플러그가 멀티탭에서 빠져 있어요.', target: 'viewBack' }],
+        learn: '버튼을 눌러도 조용하면 <b>전원선</b>이 빠졌는지 보세요.<br>모니터는 멀티탭에 따로 꽂혀 있어요.',
+        thanks: '청소 아주머니가 뽑으셨나 봐요.'
+      },
+      {
+        id: 'power-6', student: '예린', seat: 7, face: '👩‍🎓', faceBg: '#BCD9F2',
+        call: '수업 끝! 컴퓨터 끄고 가도 돼요?\n(아까 쓴 감상문은 저장 안 했어요)',
+        init: { unsaved: true }, time: 90,
+        win: (st) => !st.pcOn && st.properShutdown && !st.lostWork,
+        doneWhen: (st) => !st.pcOn && st.shuttingDown <= 0,
+        hints: [{ text: '컴퓨터는 버튼이나 멀티탭이 아니라 화면에서 끄는 거예요. 화면을 눌러 크게 보세요.' },
+                { text: '화면 왼쪽 아래 [시작] → [전원] → [시스템 종료]. 저장하겠냐고 물으면 [저장]!', target: 'screen' }],
+        learn: '컴퓨터는 <b>시작 → 전원 → 시스템 종료</b>로 꺼요.<br>끄기 전에 <b>저장</b>부터!',
+        thanks: '감상문도 저장했어요. 내일 이어서 써야지.',
+        fail: (st) => st.lostWork ? '저장하지 않은 감상문이 날아갔어요.' : (st.forced ? '강제로 꺼서 컴퓨터가 놀랐어요.' : null)
+      }
+    ],
+    connect: [
+      {
+        id: 'connect-1', student: '서연', seat: 7, face: '👩‍🎓', faceBg: '#F8E3A3',
+        call: '모니터가 “신호 없음”이래요.\n어제 자리를 옮겼거든요.',
+        init: { cables: { hdmi: null } }, loose: ['hdmi'], good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: desktop,
+        hints: [{ text: '모니터도 본체도 켜져 있어요. 둘을 잇는 선은 괜찮을까요? 뒤에서 보세요.' },
+                { text: 'HDMI 선을 끌어다 본체 뒤 HDMI 구멍에 꽂으세요. 그래픽카드가 있으면 그래픽카드 쪽이에요.', target: 'viewBack' }],
+        learn: '모니터와 본체는 <b>모니터 선(HDMI·DP)</b>으로 이어져요.<br>선이 빠지면 “신호 없음”이 떠요.',
+        thanks: '선이 빠져 있었네요!'
+      },
+      {
+        id: 'connect-2', student: '태민', seat: 11, face: '🧑‍🎓', faceBg: '#BFE6D6',
+        call: '선은 분명히 꽂았는데\n아직도 “신호 없음”이에요!',
+        init: { cables: { hdmi: 'mb-hdmi' } }, good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: desktop,
+        hints: [{ text: 'HDMI 구멍이 본체 뒤에 두 개 있어요. 위쪽은 메인보드, 아래쪽 긴 판은 그래픽카드예요.' },
+                { text: '그래픽카드가 있는 컴퓨터는 그래픽카드 쪽으로 화면이 나와요. 아래쪽 HDMI로 옮겨 꽂으세요.', target: 'viewBack' }],
+        learn: '<b>그래픽카드가 있으면</b> 아래쪽 그래픽카드 단자에,<br>없으면 메인보드 단자에 꽂아요.',
+        thanks: '구멍이 두 개라 헷갈렸어요.'
+      },
+      {
+        id: 'connect-3', student: '수아', seat: 2, face: '👩‍🎓', faceBg: '#FFD9CF',
+        call: '이 컴퓨터는 좀 달라 보여요.\n모니터 선 어디에 꽂아요?',
+        init: { gpu: false, cables: { hdmi: null } }, loose: ['hdmi'], good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: desktop,
+        hints: [{ text: '이 본체 뒤에는 그래픽카드 판이 없어요. 그럼 화면은 어디서 나올까요?' },
+                { text: '그래픽카드가 없으면 메인보드 쪽 HDMI 구멍에 꽂아요.', target: 'viewBack' }],
+        learn: '<b>그래픽카드가 없는</b> 컴퓨터는 메인보드 단자로 화면이 나와요.<br>본체마다 뒤를 꼭 살펴보세요.',
+        thanks: '컴퓨터마다 다르구나!'
+      },
+      {
+        id: 'connect-4', student: '준호', seat: 8, face: '🧑‍🎓', faceBg: '#D8CEF2',
+        call: '마우스도 안 움직이고\n키보드도 안 쳐져요!',
+        init: { cables: { mouse: null, keyboard: null } }, loose: ['mouse', 'keyboard'], good: { hdmi: 'gpu-hdmi', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: (st, d) => d.screen === 'desktop' && d.mouseOk && d.keyboardOk,
+        hints: [{ text: '화면은 잘 나와요. 그럼 마우스와 키보드에서 본체로 가는 선은요?' },
+                { text: '뒤에서 보기 → 마우스 선과 키보드 선(USB)을 USB 구멍 아무 데나 꽂으세요.', target: 'viewBack' }],
+        learn: '마우스·키보드는 <b>USB</b>로 본체에 이어져요.<br>USB 구멍은 어느 것이든 괜찮아요.',
+        thanks: '움직인다! 고마워요.'
+      },
+      {
+        id: 'connect-5', student: '하은', seat: 4, face: '👩‍🎓', faceBg: '#BCD9F2',
+        call: '영상은 나오는데\n이어폰에서 소리가 하나도 안 나요.',
+        init: { cables: { headset: 'jack-pink' } }, good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: (st, d) => d.screen === 'desktop' && d.sound === 'ok',
+        hints: [{ text: '이어폰 선이 어디에 꽂혀 있는지 뒤에서 보세요. 구멍 색깔이 달라요.' },
+                { text: '분홍 구멍은 마이크(소리 넣기), 초록 구멍이 이어폰(소리 듣기)이에요. 초록으로 옮겨요.', target: 'viewBack' }],
+        learn: '<b>초록</b> = 이어폰·스피커(소리 나옴)<br><b>분홍</b> = 마이크(소리 들어감)',
+        thanks: '들린다! 색깔에 뜻이 있었네요.'
+      },
+      {
+        id: 'connect-6', student: '민서', seat: 10, face: '👩‍🎓', faceBg: '#BFE6D6',
+        call: '선도 다 맞게 꽂혀 있는데\n“신호 없음”… 이번엔 진짜 고장?',
+        init: { monInput: 'dp' }, good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 90,
+        win: desktop,
+        hints: [{ text: '모니터는 어떤 구멍으로 화면을 받을지 스스로 골라요. 지금 무엇을 고르고 있을까요?' },
+                { text: '모니터 아래 작은 [입력] 버튼을 눌러 HDMI로 바꿔 보세요.', target: 'monInput' }],
+        learn: '모니터의 <b>입력 신호</b>가 꽂은 선(HDMI·DP)과 같아야 해요.<br>모니터의 <b>입력</b> 버튼으로 바꿔요.',
+        thanks: '누가 버튼을 눌러 놨나 봐요!'
+      },
+      {
+        id: 'connect-7', student: '지호', seat: 6, face: '🧑‍🎓', faceBg: '#FFD9CF',
+        call: '청소하다 선이 전부 빠졌어요…\n다 꽂고 켜 주세요!',
+        init: { pcOn: false, cables: { hdmi: null, pcpower: null, monpower: null, mouse: null, keyboard: null } },
+        loose: ['pcpower', 'monpower', 'hdmi', 'mouse', 'keyboard'], good: {}, time: 150,
+        win: (st, d) => d.screen === 'desktop' && d.mouseOk && d.keyboardOk,
+        hints: [{ text: '뒤에서 선 다섯 개를 하나씩 꽂아요. 모양이 맞는 구멍에만 들어가요.' },
+                { text: '본체 전원선 → 본체, 모니터 전원선 → 멀티탭, HDMI → 그래픽카드, USB 두 개 → USB. 그다음 앞에서 본체 전원 버튼!', target: 'viewBack' }],
+        learn: '<b>전원선 → 모니터 선 → USB</b> 순서로 꽂고<br>마지막에 <b>본체 전원 버튼</b>을 눌러요.',
+        thanks: '와, 처음 산 날처럼 됐어요!'
+      }
+    ]
+  };
+
+  window.DATA = { ZONES, MISSIONS };
+})();

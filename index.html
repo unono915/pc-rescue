@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딸깍! PC 구조대</title>
+<meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+
+    <!-- 타이틀 -->
+    <section class="scr" id="scr-title">
+      <svg id="svg-title" width="1280" height="800"></svg>
+      <div class="title-copy">
+        <div class="chip">🛠️ 컴퓨터 기초 출동 게임</div>
+        <h1 class="title big">딸깍!<br><span class="coral">PC 구조대</span></h1>
+        <p class="lead">“선생님, 컴퓨터 고장났어요!”<br>정말 고장일까요? 직접 눌러 보고, 꽂아 보고, 고쳐 보세요.</p>
+        <div class="row">
+          <button class="btn coral" id="btn-start">출동하기 ▶</button>
+          <button class="btn soft" id="btn-train">🎯 훈련소</button>
+        </div>
+      </div>
+      <div class="chip rank-chip" id="title-rank"></div>
+    </section>
+
+    <!-- 지도 -->
+    <section class="scr" id="scr-map">
+      <svg id="svg-map" width="1280" height="800"></svg>
+      <div class="hud top">
+        <span class="title logo">딸깍! <span class="coral">PC 구조대</span></span>
+        <div class="row">
+          <span class="chip" id="map-rank"></span>
+          <span class="chip" id="map-stars"></span>
+          <button class="chip btn-chip" data-sound>🔊</button>
+          <button class="chip btn-chip" id="btn-reset" title="이 브라우저의 기록 지우기">🗑️</button>
+        </div>
+      </div>
+      <div id="map-labels"></div>
+      <div class="card zone-card" id="zone-card"></div>
+    </section>
+
+    <!-- 구역(출동 고르기) -->
+    <section class="scr" id="scr-zone">
+      <svg id="svg-zone" width="1280" height="800"></svg>
+      <div class="hud top">
+        <button class="chip btn-chip" id="zone-back">◀ 지도</button>
+        <span class="chip" id="zone-stars"></span>
+      </div>
+      <div class="zone-head" id="zone-head"></div>
+      <div class="mission-grid" id="mission-grid"></div>
+    </section>
+
+    <!-- 출동 현장 -->
+    <section class="scr" id="scr-mission">
+      <svg id="svg-scene" width="1280" height="800"></svg>
+      <div class="hud top">
+        <div class="row">
+          <button class="chip btn-chip" id="m-exit" title="출동 그만두기">◀</button>
+          <span class="chip" id="m-where"></span>
+        </div>
+        <div class="chip patience">⏳ 기다리는 마음 <span class="bar"><span id="m-patience"></span></span></div>
+        <div class="row">
+          <span class="chip" id="m-wrong" title="헛손질">✋ 0</span>
+          <button class="chip btn-chip" data-sound>🔊</button>
+        </div>
+      </div>
+      <div class="card call-card" id="m-call"></div>
+      <div class="card look-card"><div class="title h3">🔍 살펴본 것</div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
+      <div class="toolbar">
+        <button class="chip tool on" id="t-front">🖥️ 앞에서 보기</button>
+        <button class="chip tool" id="t-back">🔌 뒤에서 보기</button>
+        <button class="chip tool" id="t-hint">💡 힌트</button>
+        <button class="chip tool" id="t-giveup">🧰 수리 맡기기</button>
+      </div>
+      <div class="card coach" id="m-coach"><div class="title coach-h">💡 구조대 팁</div><div id="m-coach-text"></div></div>
+      <div class="tip" id="m-tip"></div>
+      <div class="hold" id="m-hold"><svg width="64" height="64"><circle cx="32" cy="32" r="26" class="hold-bg"/><circle cx="32" cy="32" r="26" class="hold-fg" id="m-hold-fg"/></svg><span>꾹…</span></div>
+      <div class="back-help chip" id="m-backhelp">선 끝을 끌어서 알맞은 구멍에 놓으세요</div>
+
+      <!-- 크게 본 화면 -->
+      <div class="os" id="os">
+        <div class="os-monitor">
+          <div class="os-screen" id="os-screen">
+            <div class="os-icons">
+              <div class="os-icon"><span style="background:#FFC4BC"></span>내 PC</div>
+              <div class="os-icon"><span style="background:#BFE6D6"></span>휴지통</div>
+              <div class="os-icon"><span style="background:#F8E3A3"></span><b id="os-docname">감상문</b></div>
+            </div>
+            <div class="os-win" id="os-doc">
+              <div class="os-win-title"><span id="os-doctitle">감상문.txt — 메모장</span><span>— ▢ ✕</span></div>
+              <div class="os-win-menu"><button id="os-save">💾 저장</button><span class="muted">Ctrl+S 로도 저장돼요</span></div>
+              <div class="os-win-body">오늘 과학 시간에 본 영상 감상문<br><br>물이 끓는 온도는 높은 산에서 더 낮아진다는 게 신기했다. 다음 시간에는…</div>
+            </div>
+            <div class="os-start" id="os-start">
+              <div class="os-start-user">🧑‍🎓 학생</div>
+              <div class="os-start-apps"><span>📝 메모장</span><span>🌐 브라우저</span><span>🧮 계산기</span><span>🎨 그림판</span></div>
+              <div class="os-start-foot"><button id="os-power" class="os-power">⏻ 전원</button></div>
+              <div class="os-power-menu" id="os-power-menu">
+                <button data-os="sleepMenu">🌙 절전</button>
+                <button data-os="restart">🔁 다시 시작</button>
+                <button data-os="shutdown">⏻ 시스템 종료</button>
+              </div>
+            </div>
+            <div class="os-dialog" id="os-dialog">
+              <div class="title">메모장</div>
+              <p>감상문.txt 의 변경 내용을 저장할까요?</p>
+              <div class="row"><button data-dlg="save">저장</button><button data-dlg="nosave">저장 안 함</button><button data-dlg="cancel">취소</button></div>
+            </div>
+            <div class="os-taskbar"><button class="os-startbtn" id="os-startbtn"><span></span>시작</button><span class="os-clock">🔊 3:20</span></div>
+            <div class="os-black" id="os-black">끄는 중…</div>
+          </div>
+          <div class="os-stand"></div>
+        </div>
+        <button class="btn soft os-close" id="os-close">✕ 작게 보기</button>
+      </div>
+    </section>
+
+    <!-- 결과 -->
+    <section class="scr" id="scr-result">
+      <svg id="svg-result" width="1280" height="800"></svg>
+      <div class="chip" id="r-where" style="position:absolute;left:28px;top:24px"></div>
+      <div class="card result-card">
+        <div class="title r-title" id="r-title"></div>
+        <div class="r-stars" id="r-stars"></div>
+        <div class="muted" id="r-stats"></div>
+        <div class="r-learn" id="r-learn"></div>
+        <div class="r-thanks" id="r-thanks"></div>
+        <div class="row center">
+          <button class="btn soft small" id="r-retry">↺ 다시</button>
+          <button class="btn coral small" id="r-next">다음 출동 ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast"></div>
+  </div>
+</div>
+<script src="js/iso.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/mission.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

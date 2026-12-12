@@ -1,0 +1,157 @@
+/* 화면 전환, 진행 기록, 지도·구역 화면 */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const { ZONES, MISSIONS } = window.DATA;
+  const KEY = 'pcRescue.v1';
+
+  /* ---------- 기록 ---------- */
+  let save = { stars: {} };
+  try { save = JSON.parse(localStorage.getItem(KEY)) || save; } catch (e) { /* 새로 시작 */ }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 저장 불가 */ } }
+  const starsOf = (id) => save.stars[id] || 0;
+  const zoneStars = (z) => (MISSIONS[z] || []).reduce((a, m) => a + starsOf(m.id), 0);
+  const zoneMax = (z) => (MISSIONS[z] || []).length * 3;
+  const totalStars = () => ZONES.reduce((a, z) => a + zoneStars(z.id), 0);
+  const totalMax = () => ZONES.reduce((a, z) => a + zoneMax(z.id), 0);
+  function rank() {
+    const t = totalStars();
+    if (t >= 34) return '👑 구조대장';
+    if (t >= 22) return '🏅 베테랑 대원';
+    if (t >= 10) return '🎖️ 정식 대원';
+    return '🔰 견습 대원';
+  }
+  const unlocked = (zoneId, i) => i === 0 || starsOf(MISSIONS[zoneId][i - 1].id) > 0;
+
+  /* ---------- 화면 전환 ---------- */
+  function show(id) {
+    document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id));
+    if (id !== 'scr-mission') window.MISSION.stop();
+  }
+  function fit() {
+    const sc = Math.min(window.innerWidth / 1280, window.innerHeight / 800);
+    $('#stage').style.transform = `scale(${sc})`;
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function syncSound() { document.querySelectorAll('[data-sound]').forEach(b => { b.textContent = window.SND.on ? '🔊' : '🔇'; }); }
+  document.querySelectorAll('[data-sound]').forEach(b => b.addEventListener('click', () => { window.SND.toggle(); syncSound(); }));
+  syncSound();
+
+  /* ---------- 타이틀 ---------- */
+  function goTitle() {
+    show('scr-title');
+    window.SCREENS.drawTitle($('#svg-title'));
+    $('#title-rank').textContent = totalStars() > 0 ? `${rank()} · ⭐ ${totalStars()}` : '';
+    $('#title-rank').style.display = totalStars() > 0 ? 'inline-flex' : 'none';
+  }
+  $('#btn-start').addEventListener('click', () => { window.SND.play('click'); goMap(); });
+  $('#btn-train').addEventListener('click', () => { window.SND.play('dud'); window.MISSION.toast('훈련소는 곧 열려요! 지금은 전원실·연결실부터 출동해요.'); });
+
+  /* ---------- 지도 ---------- */
+  let selected = 'power';
+  function goMap() {
+    show('scr-map');
+    $('#map-rank').textContent = rank();
+    $('#map-stars').textContent = `⭐ ${totalStars()} / ${totalMax()}`;
+    drawMap();
+  }
+  function drawMap() {
+    const labels = window.SCREENS.drawMap($('#svg-map'), ZONES, save, selected, pickZone);
+    const box = $('#map-labels'); box.innerHTML = '';
+    labels.forEach(({ z, pos }) => {
+      const d = document.createElement('div');
+      d.className = 'lbl' + (z.ready ? '' : ' lock') + (z.id === selected ? ' sel' : '');
+      d.style.left = pos[0] + 'px'; d.style.top = pos[1] + 'px';
+      const st = z.ready ? `⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}` : '🔒';
+      d.innerHTML = `${z.icon} ${z.name} <span style="font-size:14px">${st}</span><small>${z.sub}</small>`;
+      d.addEventListener('click', () => pickZone(z.id));
+      box.appendChild(d);
+    });
+    const z = ZONES.find(x => x.id === selected);
+    const card = $('#zone-card');
+    if (z.ready) {
+      const n = MISSIONS[z.id].length, cleared = MISSIONS[z.id].filter(m => starsOf(m.id) > 0).length;
+      card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
+        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">출동 ${cleared}/${n}</span></span>
+        <button class="btn coral small" id="zone-go">들어가기</button></div>`;
+      $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
+    } else {
+      card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.sub} — 다음 업데이트에서 열려요.<br>지금은 ⚡ 전원실과 🔌 연결실에 출동할 수 있어요.</p>`;
+    }
+  }
+  function pickZone(id) {
+    if (selected === id) { const z = ZONES.find(x => x.id === id); if (z.ready) { goZone(id); return; } }
+    selected = id; window.SND.play('click'); drawMap();
+  }
+  $('#btn-reset').addEventListener('click', () => {
+    if (!window.confirm('이 브라우저에 저장된 별과 기록을 모두 지울까요?')) return;
+    save = { stars: {} }; persist(); goMap(); window.MISSION.toast('기록을 지웠어요.');
+  });
+
+  /* ---------- 구역 ---------- */
+  let curZone = 'power';
+  function goZone(id) {
+    curZone = id;
+    show('scr-zone');
+    window.SCREENS.drawZoneBg($('#svg-zone'));
+    const z = ZONES.find(x => x.id === id);
+    $('#zone-head').innerHTML = `<h2 class="title">${z.icon} ${z.name}</h2><p>${z.desc}</p>`;
+    $('#zone-stars').textContent = `⭐ ${zoneStars(id)} / ${zoneMax(id)}`;
+    const grid = $('#mission-grid'); grid.innerHTML = '';
+    MISSIONS[id].forEach((m, i) => {
+      const open = unlocked(id, i);
+      const b = document.createElement('button');
+      b.className = 'mcard' + (open ? '' : ' lock');
+      const s = starsOf(m.id);
+      b.innerHTML = `<div class="num">출동 ${i + 1}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
+        <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : '앞 출동을 해결하면 열려요'}</div>
+        <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</div>`;
+      b.addEventListener('click', () => { if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
+      grid.appendChild(b);
+    });
+  }
+  $('#zone-back').addEventListener('click', goMap);
+
+  /* ---------- 출동 ---------- */
+  function startMission(zoneId, i) {
+    curZone = zoneId;
+    show('scr-mission');
+    const z = ZONES.find(x => x.id === zoneId);
+    window.MISSION.start(z, MISSIONS[zoneId][i], i, onMissionEnd);
+  }
+  $('#m-exit').addEventListener('click', () => goZone(curZone));
+
+  let lastRes = null;
+  function onMissionEnd(res) {
+    lastRes = res;
+    if (res.ok && res.stars > starsOf(res.mission.id)) { save.stars[res.mission.id] = res.stars; persist(); }
+    show('scr-result');
+    const st = res.st, d = window.SIM.derive(st);
+    window.SCREENS.drawResult($('#svg-result'), st, d);
+    $('#r-where').textContent = `${res.zone.icon} ${res.zone.name} · 출동 ${res.idx + 1} ${res.ok ? '완료' : ''}`;
+    const t = $('#r-title');
+    t.textContent = res.ok ? '딸깍! 해결!' : (res.gaveUp ? '수리 기사님 호출…' : '앗, 이런!');
+    t.classList.toggle('fail', !res.ok);
+    const stars = $('#r-stars'); stars.textContent = '';
+    for (let i = 0; i < 3; i++) setTimeout(() => { stars.textContent += i < res.stars ? '⭐' : '☆'; if (i < res.stars) window.SND.play('star'); }, 250 + i * 260);
+    $('#r-stats').textContent = res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` : (res.failMsg || '');
+    $('#r-learn').innerHTML = '🧠 <b>기억하기</b><br>' + res.mission.learn;
+    $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : '아직 안 됐어요… 다시 봐 주세요!'}”`;
+    const list = MISSIONS[res.zone.id];
+    const hasNext = res.ok && res.idx + 1 < list.length;
+    const nb = $('#r-next');
+    nb.textContent = hasNext ? '다음 출동 ▶' : (res.ok ? '구역 목록 ▶' : '구역 목록');
+    nb.onclick = () => { if (hasNext) startMission(res.zone.id, res.idx + 1); else goZone(res.zone.id); };
+  }
+  $('#r-retry').addEventListener('click', () => { if (lastRes) startMission(lastRes.zone.id, lastRes.idx); });
+
+  window.MISSION.bind();
+  window.__app = { goMap, goZone, startMission, save: () => save };
+
+  // 주소로 바로 가기: ?go=power-3 (수업 시간에 특정 출동 열기)
+  const go = new URLSearchParams(location.search).get('go');
+  const m = go && /^(\w+)-(\d+)$/.exec(go);
+  if (m && MISSIONS[m[1]] && MISSIONS[m[1]][+m[2] - 1]) startMission(m[1], +m[2] - 1);
+  else goTitle();
+})();
