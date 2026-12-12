@@ -98,7 +98,8 @@
       if (el) { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; }
       drag.moved = true;
     });
-    root.addEventListener('pointerup', () => { if (selDrag) { const d = selDrag; selDrag = null; on('select', d); after(); return; } if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); } });
+    function endDrag() { if (selDrag) { const d = selDrag; selDrag = null; on('select', d); after(); return; } if (!drag) return; const d = drag; drag = null; if (d.moved) { on('move', d.id); after(); } }
+    root.addEventListener('pointerup', endDrag);
     root.addEventListener('pointerdown', (e) => {
       if (menu && !e.target.closest('.k-menu')) closeMenu();
       if (e.button === 0 && e.target === root) { sel = null; root.querySelectorAll('.d-icon.sel').forEach(n => n.classList.remove('sel')); }
@@ -186,8 +187,8 @@
       el.querySelectorAll('.k-sel .tk').forEach(t => t.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         const key = t.parentNode.dataset.sel, i = +t.dataset.i;
-        w.sel = { key, a: i, b: i }; selDrag = { id: w.id, key };
-        t.parentNode.querySelectorAll('.tk.on').forEach(x => x.classList.remove('on')); t.classList.add('on');
+        w.sel = null; selDrag = { id: w.id, key, a: i };   // 한 번 누르기는 고르기가 아니다. 끌어야 고른다
+        t.parentNode.querySelectorAll('.tk.on').forEach(x => x.classList.remove('on'));
       }));
       if (w.id === 'browser' && w.board) {
         el.querySelector('[data-k=board-box]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; w.boardFocus = true; focus('browser'); on('boardFocus'); after(); });
@@ -269,7 +270,7 @@
       return `<div class="${cls} k-sel" data-sel="${key}">${t.map((x, i) => `<span class="tk${s && i >= s[0] && i <= s[1] ? ' on' : ''}" data-i="${i}"${i === fa ? ` data-k="${key}-first"` : i === fb ? ` data-k="${key}-last"` : ''}>${esc(x)}</span>`).join('')}</div>`;
     }
     function selMove(e) {
-      const w = wins[selDrag.id]; if (!w || !w.sel) return;
+      const w = wins[selDrag.id]; if (!w) return;
       const blk = root.querySelector(`[data-k="win-${selDrag.id}"] [data-sel="${selDrag.key}"]`); if (!blk) return;
       let best = null, bd = 1e9;
       blk.querySelectorAll('.tk').forEach(sp => {
@@ -279,8 +280,8 @@
         const d = dy * 1000 + dx; if (d < bd) { bd = d; best = +sp.dataset.i; }
       });
       if (best == null) return;
-      w.sel.b = best;
-      const lo = Math.min(w.sel.a, w.sel.b), hi = Math.max(w.sel.a, w.sel.b);
+      w.sel = best === selDrag.a ? null : { key: selDrag.key, a: selDrag.a, b: best };
+      const lo = w.sel ? Math.min(w.sel.a, w.sel.b) : -1, hi = w.sel ? Math.max(w.sel.a, w.sel.b) : -2;
       blk.querySelectorAll('.tk').forEach(sp => sp.classList.toggle('on', +sp.dataset.i >= lo && +sp.dataset.i <= hi));
     }
     const textOf = (w, key) => key === 'note' ? w.text : w.quote;
@@ -421,7 +422,7 @@
       if (os.stopped) return;
       const m = MOD[code];
       if (m) {
-        if (ev) { if ((m === 'alt' || m === 'win') && performance.now() - lastReal > 4000) { lastReal = performance.now(); api.tip('진짜 키보드의 Alt·Win 조합은 진짜 컴퓨터가 먼저 가져가요(진짜 창이 바뀌어요!). 이번엔 아래 화면 키보드를 눌러요.'); } return; }
+        if (ev) { if (m === 'alt' || m === 'win') os.realAt = performance.now(); if ((m === 'alt' || m === 'win') && performance.now() - lastReal > 4000) { lastReal = performance.now(); api.tip('진짜 키보드의 Alt·Win 조합은 진짜 컴퓨터가 먼저 가져가요(진짜 창이 바뀌어요!). 이번엔 아래 화면 키보드를 눌러요.'); } return; }
         os.mods[m] = !os.mods[m];
         if (m === 'alt' && !os.mods.alt && os.switcher) { pickSwitch(); showNow(modsNow()); return; }
         paintMods(); showNow(modsNow()); api.touch(); on('mod', m); api.refreshHint(); return;
@@ -442,7 +443,9 @@
     function buildKeys() {
       const pan = div('k-kbpanel', `<div class="k-kbinfo"><div class="k-kbnow" data-k="kb-now">화면 키보드</div>
         <div class="k-kbtip">Ctrl·Alt·Shift·Win 은 한 번 누르면 <b class="k-on">켜진 채</b> 기다려요. 그다음 글자 키를 눌러요.<br>진짜 키보드로는 Ctrl 을 <b>누른 채</b> 글자 키!</div></div>`, api.screen);
+      pan.addEventListener('pointerup', endDrag);   // 끌다가 키보드 위에서 놓아도 끝난다
       kb = api.keyboard(pan, KU, W - 15 * KU - 12, 8, KROWS);
+      realOS = os;
       Object.keys(kb).forEach(c => {
         kb[c].dataset.k = 'key-' + c;
         kb[c].addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); kb[c].classList.add('press'); setTimeout(() => kb[c].classList.remove('press'), 200); press(c, null); });
@@ -462,6 +465,16 @@
     return os;
   }
 
+  /* 진짜 키보드의 Win·Alt 조합은 운영체제가 먼저 가져가 게임 창이 가려질 수 있다.
+     그 직후 창이 포커스를 잃었다가 돌아오면, 무슨 일이 있었는지 알려 준다. */
+  let realOS = null;
+  const liveOS = () => realOS && realOS.root.isConnected && !realOS.stopped ? realOS : null;
+  window.addEventListener('blur', () => { const o = liveOS(); if (o && o.realAt && performance.now() - o.realAt < 1500) o.leftByKey = true; });
+  window.addEventListener('focus', () => {
+    const o = liveOS(); if (!o || !o.leftByKey) return;
+    o.leftByKey = false;
+    o.api.tip('방금 진짜 컴퓨터의 화면이 바뀌었죠? 그게 바로 그 단축키가 하는 일이에요! 게임 속 화면은 아래 화면 키보드로 눌러요.');
+  });
   const deskDrill = (spec) => (api) => makeOS(api, spec);
   const D = T.DRILLS;
   const NOTE = (file, text, o) => Object.assign({ file, text, saved: 'docs', x: 150, y: 50, w: 470, h: 300 }, o);
@@ -642,7 +655,7 @@
       os.open('note', NOTE('할 일.txt', '오늘 할 일\n- 수행평가 파일 열기\n- 모둠 발표 자료 보기', { x: 60, y: 20, w: 560, h: 290 }));
       os.open('browser', { title: '하나중학교 누리집', url: 'school.hana.kr', page: '<h4>🏫 알림장</h4><p>수행평가 파일은 바탕화면에 있어요.</p>', x: 110, y: 30, w: 640, h: 296 });
     },
-    goal: (os) => stepLine(os.flags.peek, '1️⃣', '<b>Win + D</b> 로 바탕화면 보기') + '<br>' + stepLine(os.flags.opened, '2️⃣', '<b>수행평가</b>를 두 번 딸깍'),
+    goal: (os) => stepLine(os.flags.peek, '1️⃣', '<b>Win + D</b> 로 바탕화면 보기<div class="tr-sub">아래 화면 키보드로 눌러요</div>') + '<br>' + stepLine(os.flags.opened, '2️⃣', '<b>수행평가</b>를 두 번 딸깍'),
     done: (os) => os.flags.opened,
     okMsg: '창을 하나씩 안 줄여도 바탕화면이 나왔어요!',
     hint: (os) => Object.values(os.wins).some(w => !w.min) ? need(os, ['win'], 'KeyD') : 'icon-수행평가.hwp',
@@ -661,7 +674,7 @@
       os.open('explorer', { folder: 'docs', x: 60, y: 14, w: 600, h: 300 });
       os.open('browser', { title: '우주 다큐 영상', full: true, video: '<div>▶ 우주 다큐멘터리<br><small>전체 화면으로 보는 중 — 화면이 꽉 차서 작업 표시줄이 안 보여요</small></div>' });
     },
-    goal: (os) => stepLine(!!os.switcher || os.flags.done, '1️⃣', '<b>Alt</b> 를 누른 채 <b>Tab</b> 으로 창 고르기') + '<br>' + stepLine(os.flags.done, '2️⃣', '<b>메모장</b>에서 Alt 를 놓기'),
+    goal: (os) => stepLine(!!os.switcher || os.flags.done, '1️⃣', '<b>Alt</b> 를 누른 채 <b>Tab</b> 으로 창 고르기<div class="tr-sub">아래 화면 키보드로 눌러요</div>') + '<br>' + stepLine(os.flags.done, '2️⃣', '<b>메모장</b>에서 Alt 를 놓기'),
     done: (os) => { const ok = os.top() === 'note'; if (ok) os.flags.done = true; return ok; },
     okMsg: '영어 숙제 창으로 왔어요!',
     hint(os) {
@@ -677,7 +690,7 @@
       os.open('browser', { title: '학급 게시판', url: 'class.hana.kr/2-3/ask', page: '', board: true, x: 420, y: 10, w: 408, h: 318 });
       os.open('err', { title: '학습앱 - 오류', x: 30, y: 60, w: 360, h: 170 });
     },
-    goal: (os) => stepLine(os.clip && os.clip.type === 'image' && os.clip.ok || os.flags.pasted, '1️⃣', '<b>Win + Shift + S</b> → 오류 창을 끌어서 찍기') + '<br>' + stepLine(os.flags.pasted, '2️⃣', '글쓰기 칸을 누르고 <b>Ctrl + V</b>') + '<br>' + stepLine(os.flags.sent, '3️⃣', '<b>올리기</b>'),
+    goal: (os) => stepLine(os.clip && os.clip.type === 'image' && os.clip.ok || os.flags.pasted, '1️⃣', '<b>Win + Shift + S</b> → 오류 창을 끌어서 찍기<div class="tr-sub">Win 조합은 아래 화면 키보드로</div>') + '<br>' + stepLine(os.flags.pasted, '2️⃣', '글쓰기 칸을 누르고 <b>Ctrl + V</b>') + '<br>' + stepLine(os.flags.sent, '3️⃣', '<b>올리기</b>'),
     done: (os) => os.flags.sent,
     okMsg: '선생님께 오류 화면이 전달됐어요!',
     hint(os) {
