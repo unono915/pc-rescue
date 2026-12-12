@@ -1,0 +1,28 @@
+{
+  "id": "pc-rescue",
+  "title": "딸깍! PC 구조대",
+  "subtitle": "컴퓨터 기초 출동 게임",
+  "version": "0.1.0",
+  "entry": "index.html",
+  "claims": {
+    "knowledge": true,
+    "agents": false
+  },
+  "knowledgeGoal": "모니터·본체 전원, 선 연결, 마우스·키보드, 인터넷과 와이파이의 차이, 단축키 같은 컴퓨터 기초를 실제 조작으로 익힌다.",
+  "domain": "computer-basics",
+  "genre": "repair-diagnosis-sim",
+  "platforms": [
+    "desktop"
+  ],
+  "orientation": "landscape",
+  "i18n": {
+    "locales": [
+      "ko"
+    ],
+    "default": "ko"
+  },
+  "style": {
+    "pack": "custom-isometric-pastel"
+  },
+  "minutes": 10
+}

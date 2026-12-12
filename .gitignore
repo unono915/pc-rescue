@@ -1,0 +1,6 @@
+# 로컬 전용: 기획 메모·참고 자료·리뷰 증거·스크린샷
+production/
+.omc/
+node_modules/
+.DS_Store
+Thumbs.db
