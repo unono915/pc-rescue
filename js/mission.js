@@ -280,7 +280,7 @@
     if (!M || !M.demo) return;
     const z = M.zone, m = M.m, i = M.idx, cb = onEnd;
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
-    if (retry) { start(z, m, i, cb); M.pointerHint = true; M.watched = true; toast('본 대로 직접 해 봐요! (시범을 봐서 별 하나는 빠져요)'); return; }
+    if (retry) { start(z, m, i, cb); M.watched = true; toast('본 대로 직접 해 봐요!'); return; }
     M.demo = false; M.gaveUp = true;
     finish(false, '수리 기사님이 고치는 걸 봤죠? 다음엔 직접 해 봐요!');
   }
