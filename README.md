@@ -28,9 +28,11 @@
 
 ## 저작권과 이용 범위
 
+© 2026 yoonhojiji
+
 코드, 그림, 글(출동 이야기·힌트)은 글꼴을 빼고 모두 [CC BY-NC-SA 4.0](LICENSE) 을 따릅니다. 출처를 밝히면 수업에서 쓰고, 고쳐서 나눌 수 있습니다. 비영리로만, 고친 것도 같은 조건으로 나눠 주세요.
 
-출처 표시 예: `딸깍! PC 구조대 (https://unono915.github.io/pc-rescue/), CC BY-NC-SA 4.0`
+출처 표시 예: `딸깍! PC 구조대 © 2026 yoonhojiji (https://unono915.github.io/pc-rescue/), CC BY-NC-SA 4.0`
 
 함께 들어 있는 글꼴 Jua, Gowun Dodum 은 각자의 SIL Open Font License 1.1 을 따릅니다([fonts/](fonts/)). 이 게임에 쓰는 글자만 남긴 woff2 이며, 게임 글을 고쳐 새 글자가 생기면 `tools/subset-fonts.py` 로 다시 만듭니다.
 
