@@ -42,7 +42,7 @@
   function makeOS(api, spec) {
     const fs = Object.assign({ desktop: [], docs: [], down: [], pics: [], usb: [], trash: [] }, JSON.parse(JSON.stringify(spec.files || {})));
     const wins = {}, closed = {};
-    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null;
+    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null, boxDrag = null;
     const root = div('d-desk k-desk', null, api.screen);
     const wh = WH - (spec.kb ? KBH : 0), rootH = H - (spec.kb ? KBH : 0);
     if (spec.kb) root.style.bottom = KBH + 'px';
@@ -103,6 +103,7 @@
     function onMove(e) {
       if (!root.isConnected) return;
       if (fileDrag) { fileMove(e); return; }
+      if (boxDrag) { boxMove(e); return; }
       if (selDrag) { selMove(e); return; }
       if (os.snip && os.snip.a) { snipMove(e); return; }
       if (!drag) return;
@@ -135,8 +136,9 @@
       }
     }
     function endDrag(e) {
-      if (!root.isConnected) { selDrag = drag = fileDrag = null; return; }
+      if (!root.isConnected) { selDrag = drag = fileDrag = boxDrag = null; return; }
       if (fileDrag) { fileEnd(); return; }
+      if (boxDrag) { boxEnd(); return; }
       if (selDrag) { const d = selDrag; selDrag = null; on('select', d); after(); return; }
       if (os.snip && os.snip.a) { snipEnd(e); return; }
       if (!drag) return; const d = drag; drag = null;
@@ -265,6 +267,34 @@
       after();
     }
 
+    // 빈 곳에서 끌어 네모 안에 든 파일을 고른다 (끌지 않고 누르면 고른 것을 푼다)
+    function boxFiles() { return [...root.querySelectorAll('[data-k="win-explorer"] .k-file')]; }
+    function boxMove(e) {
+      const d = boxDrag;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
+      d.moved = true;
+      const [lx, ly] = localXY(e);
+      let bx = root.querySelector('.k-box'); if (!bx) bx = div('k-box', null, root);
+      bx.style.left = Math.min(d.lx, lx) + 'px'; bx.style.top = Math.min(d.ly, ly) + 'px';
+      bx.style.width = Math.abs(lx - d.lx) + 'px'; bx.style.height = Math.abs(ly - d.ly) + 'px';
+      const x1 = Math.min(d.sx, e.clientX), x2 = Math.max(d.sx, e.clientX), y1 = Math.min(d.sy, e.clientY), y2 = Math.max(d.sy, e.clientY);
+      os.fsel = new Set();
+      boxFiles().forEach(n => {
+        const r = n.getBoundingClientRect(), hit = r.left < x2 && r.right > x1 && r.top < y2 && r.bottom > y1;
+        n.classList.toggle('sel', hit); if (hit) os.fsel.add(n.dataset.n);
+      });
+    }
+    function boxEnd() {
+      const d = boxDrag; boxDrag = null;
+      const bx = root.querySelector('.k-box'); if (bx) bx.remove();
+      const w = wins.explorer; if (!w) return;
+      if (!d.moved) { if (os.fsel.size) { os.fsel.clear(); after(); } return; }
+      const names = fs[w.folder].filter(n => os.fsel.has(n));
+      on('boxSelect', { names, folder: w.folder });
+      if (names.length && names.length === fs[w.folder].length) on('selectAll', 'box');
+      after();
+    }
+
     function body(w) {
       if (w.id === 'note') {
         return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit">편집</span><span data-mb="view">보기</span></div>${selBlock(w, 'note', w.text, 'k-text')}`;
@@ -322,6 +352,13 @@
       el.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); w.folder = s.dataset.f; os.fsel.clear(); focus('explorer'); on('folder', w.folder); after(); }));
       const empty = el.querySelector('[data-k=trash-empty]');
       if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); on('emptyTrash'); if (!os.stopped) { fs.trash = []; after(); } });
+      const lst = el.querySelector('.k-list');
+      if (lst && w.folder !== 'trash') lst.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('.k-file')) return;
+        const [lx, ly] = localXY(e);
+        boxDrag = { sx: e.clientX, sy: e.clientY, lx, ly, moved: false };
+        trackDrag();
+      });
       el.querySelectorAll('.k-file').forEach(n => {
         const name = n.dataset.n, inTrash = w.folder === 'trash';
         n.addEventListener('pointerdown', (e) => {
@@ -845,7 +882,7 @@
   D.kbMove = keyDrill({
     files: { pics: PICS.slice(), docs: ['독서 감상문.txt'] },
     setup(os) { os.open('explorer', { folder: 'pics', x: 30, y: 10, w: 780, h: 316 }); },
-    goal: (os) => stepLine(os.flags.all, '1️⃣', '사진 폴더에서 <b>Ctrl + A</b> (모두 고르기)') + '<br>' + stepLine(os.flags.cut, '2️⃣', '<b>Ctrl + X</b> (잘라 내기)') + '<br>' + stepLine(false, '3️⃣', '<b>USB</b> 폴더를 열고 <b>Ctrl + V</b><div class="tr-sub">모두 고른 뒤 왼쪽 USB 로 끌어 놓아도 돼요</div>'),
+    goal: (os) => stepLine(os.flags.all, '1️⃣', '사진 폴더에서 모두 고르기: <b>Ctrl + A</b><div class="tr-sub">빈 곳부터 사진을 모두 덮게 끌어도 돼요</div>') + '<br>' + stepLine(os.flags.cut, '2️⃣', '<b>Ctrl + X</b> (잘라 내기)') + '<br>' + stepLine(false, '3️⃣', '<b>USB</b> 폴더를 열고 <b>Ctrl + V</b><div class="tr-sub">모두 고른 뒤 왼쪽 USB 로 끌어 놓아도 돼요</div>'),
     done: (os) => PICS.every(n => os.fs.usb.includes(n)) && !PICS.some(n => os.fs.pics.includes(n)),
     okMsg: '사진 6장이 한 번에 USB로 옮겨졌어요!',
     hint(os) {
@@ -855,11 +892,12 @@
     },
     on(ev, a, os) {
       if (ev === 'selectAll') os.flags.all = true;
-      if (ev === 'copy') { if (a.cut && a.clip.names.length === PICS.length) os.flags.cut = true; else if (!a.cut) os.api.tip('Ctrl + C 는 ‘복사’라 사진 폴더에도 그대로 남아요. 옮기려면 Ctrl + X!'); else os.api.tip(`사진 ${a.clip.names.length}장만 골랐어요. Ctrl + A 로 전부 골라요.`); }
+      if (ev === 'copy') { if (a.cut && a.clip.names.length === PICS.length) os.flags.cut = true; else if (!a.cut) os.api.tip('Ctrl + C 는 ‘복사’라 사진 폴더에도 그대로 남아요. 옮기려면 Ctrl + X!'); else os.api.tip(`사진 ${a.clip.names.length}장만 골랐어요. Ctrl + A 나 빈 곳부터 끌어서 전부 골라요.`); }
+      if (ev === 'boxSelect' && a.folder === 'pics' && a.names.length && a.names.length < PICS.length) os.api.tip(`${a.names.length}장만 골랐어요. 6장을 모두 덮게 더 넓게 끌어요.`);
       if (ev === 'pasteFiles' && !a.clip.cut) os.api.tip('복사본이 생겼어요. 사진 폴더에도 남아 있으니, 옮기려면 잘라 내기(Ctrl + X)를 써요.');
       if (ev === 'dragFiles') {
         if (a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]}(으)로 옮겨졌어요. USB 로 끌어 놓아야 해요.`);
-        else if (a.names.length < PICS.length && os.fs.pics.length) os.api.tip(`${a.names.length}장만 옮겼어요. Ctrl + A 로 모두 고른 다음 끌면 한 번에 옮겨져요!`);
+        else if (a.names.length < PICS.length && os.fs.pics.length) os.api.tip(`${a.names.length}장만 옮겼어요. 모두 고른 다음(Ctrl + A 나 끌어서) 옮기면 한 번에 옮겨져요!`);
       }
       if (ev === 'pasteFiles' && a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]} 폴더에 붙었어요! USB 폴더에 붙여야 해요.`);
     }

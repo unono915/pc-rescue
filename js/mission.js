@@ -19,7 +19,7 @@
 
   function toast(msg, bad) {
     const t = $('#toast'); if (!msg) return;
-    t.textContent = msg; t.className = 'on' + (bad ? ' bad' : '');
+    t.textContent = String(msg).replace(/<[^>]+>/g, ''); t.className = 'on' + (bad ? ' bad' : '');
     clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, 2600);
   }
 

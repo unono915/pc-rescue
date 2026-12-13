@@ -339,7 +339,7 @@
       {
         id: 'keys-4', drill: 'kbMove', desk: true, skill: 'Ctrl+A · X · V', student: '시우', seat: 11, face: '🧒', faceBg: '#E6F5EE',
         call: '체험학습 사진을 전부 USB로 옮겨야 해요.\n하나씩 끌다가 팔 빠지겠어요!', time: 120,
-        hints: [{ text: '<b>Ctrl + A</b> 는 모두 고르기, <b>Ctrl + X</b> 는 잘라 내기(옮기기), <b>Ctrl + V</b> 는 붙여넣기예요.' },
+        hints: [{ text: '<b>Ctrl + A</b> 는 모두 고르기(빈 곳부터 끌어서 덮어도 돼요), <b>Ctrl + X</b> 는 잘라 내기(옮기기), <b>Ctrl + V</b> 는 붙여넣기예요.' },
                 { text: '사진 폴더에서 Ctrl + A → Ctrl + X → 왼쪽 <b>💾 USB</b> 열기 → Ctrl + V.' }],
         learn: '<b>Ctrl + A</b> 모두 고르기 · <b>Ctrl + X</b> 잘라 내기 · <b>Ctrl + V</b> 붙여넣기.<br>복사(C)는 원래 자리에 남고, 잘라 내기(X)는 옮겨져요.',
         thanks: '한 번에 다 옮겨졌다! 신기해요.'
