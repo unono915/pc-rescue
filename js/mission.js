@@ -389,8 +389,8 @@
   // 사건 수첩: 해결한 것은 ✅, 힌트로 알게 된 것은 👉, 나머지는 '아직 모르는 문제 n개'로만 보여 준다
   function caseDone() {
     const os = M.phase === 2 ? window.TRAIN.os() : null, d = SIM.derive(M.st);
-    // 화면 속 일은 한 번 해내면 그대로 둔다 (끝나서 화면 속이 정리돼도 지워지지 않게)
-    return M.m.steps.map((s, i) => s.sim ? (M.phase === 2 || !!s.sim(M.st, d)) : !!(M.deskHit[i] = M.deskHit[i] || !!(os && s.desk(os))));
+    // 화면 속 일은 지금 상태로 본다 (되돌리면 다시 남은 문제). 화면 속이 정리된 뒤에는 마지막으로 본 것을 쓴다
+    return M.m.steps.map((s, i) => s.sim ? (M.phase === 2 || !!s.sim(M.st, d)) : (M.deskHit[i] = os ? !!s.desk(os) : !!M.deskHit[i]));
   }
   function caseSync(force) {
     const box = $('#m-case'); if (!box || !M || !M.m.steps) return;
@@ -404,7 +404,7 @@
   }
   function caseIdle() {
     M.hintLevel = Math.max(M.hintLevel, 1);
-    $('#m-coach-text').innerHTML = M.m.idle || '어디부터 볼까요? 불빛·선·화면을 하나씩 살펴봐요.';
+    $('#m-coach-text').innerHTML = M.phase === 2 ? '친구가 하려던 일이 뭐였죠? 화면 속에서 이어서 해 봐요.' : (M.m.idle || '어디부터 볼까요? 불빛·선·화면을 하나씩 살펴봐요.');
     $('#m-coach').classList.add('on'); window.SND.play('look');
   }
   // 힌트를 누를 때마다 지금 막힌 문제를 하나 알려 주고, 한 번 더 누르면 짚어 준다
