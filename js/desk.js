@@ -759,7 +759,7 @@
   });
 
   // 5. 받은 파일은 다운로드 폴더 (W5)
-  D.winDown = deskDrill({
+  const DOWN = {
     files: { down: ['가정통신문.hwp', '과학 학습지.hwp', '체험학습 사진.png'], docs: ['독서 감상문.txt', '모둠 발표.txt'], pics: ['운동회.png'] },
     setup(os) { os.open('browser', { title: '하나중학교 누리집', url: 'school.hana.kr', page: '<h4>🏫 과학 자료실</h4><p>📎 과학 학습지.hwp <u>내려받기</u></p>', dl: '과학 학습지.hwp', x: 160, y: 40, w: 520, h: 300 }); },
     goal: (os) => stepLine(os.wins.explorer, '1️⃣', '📁 <b>파일 탐색기</b> 열기') + '<br>' + stepLine(os.flags.downSeen, '2️⃣', '받은 파일이 가는 폴더 찾기') + '<br>' + stepLine(os.flags.opened, '3️⃣', '<b>과학 학습지</b>를 두 번 눌러 열기'),
@@ -771,7 +771,8 @@
       if (ev === 'folder' && a !== 'down' && a !== 'trash') os.api.tip(`${FOLDER[a][1]} 폴더에는 없어요. 인터넷에서 받은 파일은 어디로 갈까요?`);
       if (ev === 'openFile') { if (a.name === '과학 학습지.hwp') os.flags.opened = true; else os.api.tip(`그건 ‘${a.name}’이에요. 과학 학습지를 찾아요.`); }
     }
-  });
+  };
+  D.winDown = deskDrill(DOWN);
 
   // 6. 저장 위치 확인 (W6)
   D.winSave = deskDrill({
@@ -879,7 +880,7 @@
 
   // 4. 모두 고르고 잘라 옮기기 Ctrl+A, Ctrl+X, Ctrl+V
   const PICS = ['체험학습1.png', '체험학습2.png', '체험학습3.png', '체험학습4.png', '체험학습5.png', '체험학습6.png'];
-  D.kbMove = keyDrill({
+  const MOVE = {
     files: { pics: PICS.slice(), docs: ['독서 감상문.txt'] },
     setup(os) { os.open('explorer', { folder: 'pics', x: 30, y: 10, w: 780, h: 316 }); },
     goal: (os) => stepLine(os.flags.all, '1️⃣', '사진 폴더에서 모두 고르기: <b>Ctrl + A</b><div class="tr-sub">빈 곳부터 사진을 모두 덮게 끌어도 돼요</div>') + '<br>' + stepLine(os.flags.cut, '2️⃣', '<b>Ctrl + X</b> (잘라 내기)') + '<br>' + stepLine(false, '3️⃣', '<b>USB</b> 폴더를 열고 <b>Ctrl + V</b><div class="tr-sub">모두 고른 뒤 왼쪽 USB 로 끌어 놓아도 돼요</div>'),
@@ -901,7 +902,8 @@
       }
       if (ev === 'pasteFiles' && a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]} 폴더에 붙었어요! USB 폴더에 붙여야 해요.`);
     }
-  });
+  };
+  D.kbMove = keyDrill(MOVE);
 
   // 5. 바탕화면 보기 Win+D
   D.kbDesk = keyDrill({
@@ -941,7 +943,7 @@
   });
 
   // 7. 화면 캡처 Win+Shift+S → Ctrl+V
-  D.kbSnip = keyDrill({
+  const SNIP = {
     setup(os) {
       os.open('browser', { title: '학급 게시판', url: 'class.hana.kr/2-3/ask', page: '', board: true, x: 420, y: 10, w: 408, h: 318 });
       os.open('err', { title: '학습앱 - 오류', x: 30, y: 60, w: 360, h: 170 });
@@ -965,7 +967,8 @@
         else os.flags.sent = true;
       }
     }
-  });
+  };
+  D.kbSnip = keyDrill(SNIP);
 
   // 8. 창 분할 단축키 Win + ← / →
   D.kbSnap = keyDrill({
@@ -987,6 +990,69 @@
       if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽이에요. 다른 창을 앞으로 가져와 반대쪽 방향키!'); }
       if (ev === 'min') os.api.tip('Win + ↓ 는 창을 아래로 내려요. 작업 표시줄 단추로 다시 띄워요.');
       if (ev === 'max') os.api.tip('Win + ↑ 는 화면 가득(최대화)! 반쪽은 ← 와 → 예요. Win + ↓ 로 되돌려요.');
+    }
+  });
+  /* ================= 종합 출동: 복합 사건의 화면 속 부분 =================
+     본체·선을 고친 뒤 이어지는 화면 속 일. 할 일 목록은 보여 주지 않는다 (사건 수첩은 출동 쪽에서 그린다).
+     어디까지 했는지는 os.flags 로 남기고, 출동 데이터(missions.js)의 steps 가 그것을 읽는다. */
+  const CASE_GOAL = () => '<div class="tr-sub">할 일 목록은 없어요. 친구의 말과 🧩 사건 수첩을 보고 스스로 찾아요.</div>';
+  const caseOf = (spec, more) => Object.assign({}, spec, { goal: CASE_GOAL }, more || {});
+
+  // 사건 1: 오류 화면을 찍어 게시판에 올리기 (화면 캡처 + 붙여넣기)
+  D.caseSnip = keyDrill(caseOf(SNIP, { okMsg: '오류 화면이 선생님께 전달됐어요!' }));
+
+  // 사건 2: 휴지통에 간 모둠 보고서를 되살려 열기
+  D.caseTrash = deskDrill({
+    files: { desktop: ['시간표.png'], trash: [{ name: '옛날 그림.png', from: 'pics' }, { name: '모둠 보고서.hwp', from: 'desktop' }] },
+    goal: CASE_GOAL,
+    done: (os) => os.flags.opened,
+    okMsg: '모둠 보고서가 돌아왔어요!',
+    hint: (os) => !os.fs.desktop.includes('모둠 보고서.hwp')
+      ? (!os.wins.explorer || os.wins.explorer.folder !== 'trash' ? 'icon-trash' : 'file-모둠 보고서.hwp')
+      : (os.wins.explorer && !os.wins.explorer.min ? 'btn-min-explorer' : 'icon-모둠 보고서.hwp'),
+    on(ev, a, os) {
+      if (ev === 'restoreFile') {
+        if (a.name !== '모둠 보고서.hwp') os.api.tip('그건 다른 파일이에요. 모둠 보고서를 찾아요.');
+        else if (a.to && a.to !== 'desktop') os.api.tip(`보고서가 ${FOLDER[a.to][1]}(으)로 갔어요. 원래 자리는 바탕화면이에요.`);
+        else os.flags.back = true;
+      }
+      if (ev === 'openFile') { if (a.name === '모둠 보고서.hwp') os.flags.opened = true; else os.api.tip(`그건 ‘${a.name}’이에요. 모둠 보고서를 찾아요.`); }
+      if (ev === 'emptyTrash' || (ev === 'purge' && a === '모둠 보고서.hwp')) { os.stopped = true; os.api.fail('휴지통을 비워서 모둠 보고서가 영영 사라졌어요… 휴지통 안 파일은 오른쪽 클릭 → 복원!'); }
+    }
+  });
+
+  // 사건 3: 받은 학습지 찾아 열기 (다운로드 폴더)
+  D.caseDown = deskDrill(caseOf(DOWN, { okMsg: '학습지가 열렸어요!' }));
+
+  // 사건 5: 사진 6장을 한꺼번에 USB로 (모두 고르기 + 잘라 내기·붙여넣기 또는 끌어 놓기)
+  D.caseMove = keyDrill(caseOf(MOVE, { okMsg: '사진 6장이 한꺼번에 USB로 옮겨졌어요!' }));
+
+  // 사건 4: 자료를 보며 쓰기 — 창 나누기 + 복사·붙여넣기 + 저장
+  const CASE_QUOTE = '“신호 시간을 30초로 늘리면 모두 안전하게 건널 수 있다.”';
+  D.caseResearch = keyDrill({
+    setup(os) {
+      os.open('browser', { title: '조사 자료', url: 'data.hana.kr/road', page: REPORT_PAGE, quote: CASE_QUOTE, x: 60, y: 14, w: 520, h: 300 });
+      os.open('note', NOTE('조사 보고서.txt', '조사 보고서\n제안: ', { x: 300, y: 44, w: 460, h: 270 }));
+    },
+    goal: CASE_GOAL,
+    done: (os) => splitOK(os) && os.wins.note.text.includes(CASE_QUOTE) && !os.wins.note.dirty,
+    okMsg: '자료를 보며 쓰고, 저장까지 끝!',
+    hint(os) {
+      const b = os.wins.browser, n = os.wins.note;
+      if (!splitOK(os)) {
+        if (!n.snap) return os.top() === 'note' ? need(os, ['win'], 'ArrowRight') : 'title-note';
+        return os.top() === 'browser' ? need(os, ['win'], n.snap === 'R' ? 'ArrowLeft' : 'ArrowRight') : 'title-browser';
+      }
+      if (!n.text.includes(CASE_QUOTE)) {
+        if (!(os.clip && os.clip.text === CASE_QUOTE)) return os.fullSel(b, 'quote') && os.top() === 'browser' ? need(os, ['ctrl'], 'KeyC') : ['quote-first', 'quote-last'];
+        return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyV');
+      }
+      return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
+    },
+    on(ev, a, os) {
+      if (ev === 'copy' && a.clip.text !== CASE_QUOTE && a.clip.type === 'text') os.api.tip('문장 일부만 복사됐어요. 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!');
+      if (ev === 'paste' && !os.wins.note.text.includes(CASE_QUOTE)) os.api.tip('일부만 붙었어요. Ctrl + Z 로 되돌리고, 문장 전체를 다시 복사해요.');
+      if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽이에요. 다른 창을 앞으로 가져와 반대쪽으로!'); }
     }
   });
 })();

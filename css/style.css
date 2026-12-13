@@ -432,19 +432,10 @@ button{font:inherit;color:inherit}
 .k-board .k-btn{align-self:flex-end}
 .hint-glow.k-sw,.hint-glow.k-board-box,.hint-glow.ch{outline:3px solid var(--coral);outline-offset:2px}
 /* 종합 출동 */
-.rush-lobby{grid-column:1/-1;display:flex;gap:28px;align-items:center;padding:28px 32px}
-.rush-rules{flex:1;display:flex;flex-direction:column;gap:14px;font-size:18px;line-height:1.5}
-.rush-rules > div{display:flex;gap:14px;align-items:flex-start}.rush-rules > div > b{font-size:26px;line-height:1.1;width:34px;text-align:center;flex:none}
-.rush-go{width:250px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
-.rush-best{font-size:18px;color:var(--ink2);line-height:1.5}.rush-best b{font-family:var(--font-title);font-size:40px;color:var(--ink)}.rush-best small{display:block;font-size:15px}
-.rush-queue{margin-top:10px;font-size:14px;color:var(--ink2)}.rush-queue span{font-size:20px;letter-spacing:2px;margin-left:4px}.rush-queue em{font-style:normal;color:var(--coralD);margin-left:6px}
-#m-rush b{margin-left:6px}
-#m-between{z-index:40}
-.between-card{width:520px;text-align:center}
-.between-card .b-stars{font-size:26px}
-.between-card .r-learn{font-size:16px;margin:12px 0}
-.b-row{display:flex;justify-content:center;gap:22px;font-size:18px;margin:12px 0}
-.b-next{display:flex;gap:14px;align-items:center;text-align:left;background:#FFF4F1;border-radius:16px;padding:12px 16px;margin:6px 0 16px;font-size:17px}
-.b-next .face{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:28px;flex:none}
-.b-next small{color:var(--ink2)}
-#b-count{opacity:.8;margin-left:4px}
+.rush-lobby{grid-column:1/-1;display:flex;gap:28px;align-items:center;justify-content:center;padding:28px 32px;text-align:center}
+/* 종합 출동: 사건 수첩 */
+.case-note{margin-top:10px;background:#F6F3FC;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.5}
+.case-note .case-h{font-family:var(--font-title);font-size:16px;margin-bottom:2px}
+.case-note .ok{color:var(--ink)}.case-note .next{color:var(--coralD)}.case-note .left{color:var(--ink2)}
+.case-looks{margin-top:8px;padding-top:8px;border-top:1px dashed #DDD6EC;font-size:14px;line-height:1.5}
+.rush-best{font-size:18px;color:var(--ink2);line-height:1.5}.rush-best b{font-family:var(--font-title);font-size:40px;color:var(--ink)}.rush-best small{display:block;font-size:15px}.rush-best small b{font-size:inherit;font-family:inherit;color:var(--coralD)}

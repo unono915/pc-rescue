@@ -119,7 +119,7 @@
     c.api = api;
     cur = c;
     const make = DRILLS[mission.drill];
-    if (make) make(api, mission);
+    if (make) c.os = make(api, mission);
   }
   function halt() { if (!cur) return; cur.timers.forEach(clearTimeout); cur.rafs.forEach(cancelAnimationFrame); cur = null; }
   function stop() { halt(); }
@@ -538,6 +538,7 @@
     });
   };
 
-  window.TRAIN = { start, stop, active, point, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H, L } };
+  const os = () => (cur && cur.os) || null; // 화면 속 운영체제 (종합 출동 사건 수첩이 읽는다)
+  window.TRAIN = { start, stop, active, point, os, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H, L } };
   window.__train = { get cur() { return cur; } };
 })();

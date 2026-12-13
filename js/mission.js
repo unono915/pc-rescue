@@ -24,16 +24,17 @@
   }
 
   const isTrain = (m) => !!m.drill && !m.desk; // 훈련소 훈련만 '훈련', 창·파일실은 화면 속 '출동'
-  // opts (종합 출동): { rush, time, where, hud, callExtra }
-  function start(zone, mission, idx, endCb, opts) {
-    opts = opts || {};
+  // 종합 출동의 복합 사건: steps(사건 수첩)가 있고, then 이 있으면 본체 쪽을 고친 뒤 화면 속(창·단축키)으로 이어진다
+  const kindOf = (m) => isTrain(m) ? '훈련' : m.steps ? '사건' : '출동';
+  function start(zone, mission, idx, endCb) {
     onEnd = endCb;
     if (window.TRAIN) window.TRAIN.stop();
     const st = SIM.create(mission.init);
     M = { zone, m: mission, idx, st, view: 'front', wrong: 0, hintLevel: 0, pointerHint: false,
       patience: 1, t0: performance.now(), lastAct: performance.now(), looks: new Map(), done: false,
       lastScreen: null, drag: null, hold: null, target: null, gaveUp: false, drill: !!mission.drill,
-      net: !!st.net, quiz: false, netSig: '', rush: !!opts.rush, time: opts.time || mission.time };
+      net: !!st.net, quiz: false, netSig: '', time: mission.time,
+      phase: 1, switching: false, revealed: new Set(), caseAt: -1, caseLvl: 0, caseSig: '', deskHit: [] };
     $('#scr-mission').classList.toggle('drill', M.drill);
     $('#scr-mission').classList.toggle('net', M.net);
     $('#os').classList.toggle('net', M.net);
@@ -45,11 +46,10 @@
     $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : '🧰 수리 맡기기';
     $('#m-looks-h').textContent = '🔍 살펴본 것';
     // 호출 카드
-    $('#m-where').textContent = opts.where || `${zone.icon} ${zone.name} · ${isTrain(mission) ? '훈련' : '출동'} ${idx + 1}`;
-    $('#m-rush').style.display = M.rush ? '' : 'none'; $('#m-rush').innerHTML = opts.hud || '';
+    $('#m-where').textContent = `${zone.icon} ${zone.name} · ${kindOf(mission)} ${idx + 1}`;
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
       <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
-      <div class="say">“${mission.call}”</div>${opts.callExtra || ''}${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
+      <div class="say">“${mission.call}”</div>${mission.steps ? '<div class="case-note" id="m-case"></div>' : ''}${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
     $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div>';
     // 호출 카드가 길어지면 살펴본 것 카드를 그만큼 아래로
     const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
@@ -61,8 +61,9 @@
     setView('front');
     // 구역 첫 출동에서는 처음부터 살펴보기 안내
     if (M.drill) window.TRAIN.start(mission, drillCtx());
-    if (idx === 0 && !M.rush) showHint(0, true);
-    if (mission.explain) { $('#m-explain-btn').onclick = openExplain; if (!M.rush) openExplain(); }
+    if (idx === 0 && !mission.steps) showHint(0, true);
+    if (mission.explain) { $('#m-explain-btn').onclick = openExplain; openExplain(); }
+    if (mission.steps) caseSync(true);
     cancelAnimationFrame(raf);
     let last = performance.now();
     const loop = (now) => {
@@ -80,10 +81,9 @@
       // 기다리는 마음
       if (!M.quiz && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
       $('#m-patience').style.width = (M.patience * 100).toFixed(1) + '%';
-      // 종합 출동: 기다리는 마음이 다 닳으면 그 친구는 다른 기사님을 부른다
-      if (M.rush && M.patience <= 0) { finish(false, '기다리다 지친 친구가 다른 기사님을 불렀어요…'); return; }
-      // 오래 멈춰 있으면 첫 힌트
-      if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) showHint(0);
+      // 오래 멈춰 있으면 첫 힌트 (사건은 답을 알려 주지 않는 살펴보기 안내만)
+      if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) { if (M.m.steps) caseIdle(); else showHint(0); }
+      if (M.m.steps) caseSync();
       // 꾹 누르기 진행
       if (M.hold) {
         const p = Math.min(1, (now - M.hold.t) / HOLD_MS);
@@ -226,7 +226,10 @@
     $('#m-demo-say').innerHTML = s.say || '';
     if (s.say) await wait(900);
     if (M !== mine) return;
-    if (s.view) {
+    if (s.phase) {
+      enterDesk();
+      await wait(900);
+    } else if (s.view) {
       await handTo(stageXY($(s.view === 'back' ? '#t-back' : '#t-front'))); await tap();
       setView(s.view);
     } else if (s.hot) {
@@ -289,6 +292,12 @@
     // 처음 상태로
     closeOS(); $('#m-coach').classList.remove('on'); $('#m-explain').classList.remove('on'); $('#m-quiz').classList.remove('on');
     M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0;
+    if (M.m.then) {
+      window.TRAIN.stop(); M.phase = 1; M.drill = false; M.switching = false; M.net = !!M.st.net; M.netSig = '';
+      M.revealed = new Set(); M.caseSig = ''; M.deskHit = []; M.caseAt = -1;
+      $('#scr-mission').classList.remove('drill'); $('#scr-mission').classList.toggle('net', M.net); $('#os').classList.toggle('net', M.net);
+      $('#m-looks-h').textContent = '🔍 살펴본 것';
+    }
     $('#m-looks').innerHTML = '<div class="muted">수리 기사님이 살펴보는 중…</div>'; syncPath();
     setView('front');
     if (M.drill) { M.demoSolved = false; window.TRAIN.start(M.m, drillCtx()); }
@@ -376,9 +385,67 @@
     check();
   }
 
+  /* ---------------- 종합 출동: 복합 사건 ---------------- */
+  // 사건 수첩: 해결한 것은 ✅, 힌트로 알게 된 것은 👉, 나머지는 '아직 모르는 문제 n개'로만 보여 준다
+  function caseDone() {
+    const os = M.phase === 2 ? window.TRAIN.os() : null, d = SIM.derive(M.st);
+    // 화면 속 일은 한 번 해내면 그대로 둔다 (끝나서 화면 속이 정리돼도 지워지지 않게)
+    return M.m.steps.map((s, i) => s.sim ? (M.phase === 2 || !!s.sim(M.st, d)) : !!(M.deskHit[i] = M.deskHit[i] || !!(os && s.desk(os))));
+  }
+  function caseSync(force) {
+    const box = $('#m-case'); if (!box || !M || !M.m.steps) return;
+    const done = caseDone(), sig = done.join() + '|' + [...M.revealed].join() + '|' + M.phase;
+    if (!force && sig === M.caseSig) return;
+    M.caseSig = sig;
+    const rows = M.m.steps.map((s, i) => done[i] ? `<div class="ok">✅ ${s.t}</div>` : M.revealed.has(i) ? `<div class="next">👉 ${s.t}</div>` : '').join('');
+    const left = done.filter((v, i) => !v && !M.revealed.has(i)).length;
+    box.innerHTML = `<div class="case-h">🧩 사건 수첩</div>${rows}${left ? `<div class="left">❓ 아직 모르는 문제 ${left}개</div>` : ''}`;
+    const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
+  }
+  function caseIdle() {
+    M.hintLevel = Math.max(M.hintLevel, 1);
+    $('#m-coach-text').innerHTML = M.m.idle || '어디부터 볼까요? 불빛·선·화면을 하나씩 살펴봐요.';
+    $('#m-coach').classList.add('on'); window.SND.play('look');
+  }
+  // 힌트를 누를 때마다 지금 막힌 문제를 하나 알려 주고, 한 번 더 누르면 짚어 준다
+  function caseHint() {
+    const done = caseDone(), i = done.indexOf(false); if (i < 0) return;
+    if (M.caseAt !== i) { M.caseAt = i; M.caseLvl = 0; }
+    const st = M.m.steps[i], h = st.hints[Math.min(M.caseLvl, st.hints.length - 1)];
+    M.revealed.add(i); M.hintLevel = Math.max(M.hintLevel, 1);
+    $('#m-coach-text').innerHTML = h.text; $('#m-coach').classList.add('on');
+    if (M.caseLvl >= 1) pointAt(h);
+    M.caseLvl++;
+    window.SND.play('look'); caseSync(true);
+  }
+  // 본체 쪽 문제를 다 고치면 화면 속으로 들어간다 (같은 출동, 같은 기다리는 마음·헛손질·별)
+  function enterDesk() {
+    if (!M || M.phase === 2) return;
+    M.phase = 2; M.drill = true; M.net = false; M.switching = false; M.target = null; M.hold = null; M.view = 'front';
+    closeOS(); $('#m-hold').style.display = 'none'; $('#m-backhelp').style.display = 'none';
+    $('#t-back').classList.remove('pulse-btn', 'on'); $('#t-front').classList.add('on'); $('#t-tell').classList.remove('pulse-btn');
+    const sm = $('#scr-mission'); sm.classList.add('drill'); sm.classList.remove('net', 'back'); $('#os').classList.remove('net');
+    $('#m-coach').classList.remove('on');
+    window.TRAIN.start(Object.assign({}, M.m, { drill: M.m.then, desk: true }), drillCtx());
+    $('#m-looks-h').textContent = '🔍 살펴본 것';
+    if (M.looks.size) $('#m-looks').insertAdjacentHTML('beforeend', `<div class="case-looks">${looksHtml()}</div>`);
+    render(); syncPath(); caseSync(true);
+    M.lastAct = performance.now();
+  }
+
   function check() {
     if (!M || M.done || M.drill || M.quiz || M.demo) return;
     const d = SIM.derive(M.st);
+    if (M.m.then) {
+      if (!M.switching && M.m.win(M.st, d)) {
+        M.switching = true; M.target = null;
+        window.SND.play('success'); toast(M.m.thenMsg || '본체 쪽은 해결! 이제 화면 속 일을 마저 해요.');
+        if (M.view !== 'front') setView('front'); else render();
+        const mine = M;
+        setTimeout(() => { if (M === mine && !M.done && !M.demo) enterDesk(); }, 1600);
+      }
+      return;
+    }
     if (M.net) {
       if (!M.m.win(M.st, d)) return;
       // 고친 결과(다시 열린 화면)를 잠깐 보여 준 뒤 말 바로잡기
@@ -408,11 +475,11 @@
       if (M.wrong >= 1) stars--;
       if (M.wrong >= 3) stars--;
       if (M.pointerHint) stars--;
-      if (!M.drill && M.looks.size === 0) stars--; // 살펴보지 않고 바로 고치면 별 하나 덜
+      if ((!M.drill || M.m.then) && M.looks.size === 0) stars--; // 살펴보지 않고 바로 고치면 별 하나 덜
       if (M.patience <= 0) stars--;
       stars = Math.max(1, stars);
     }
-    const res = { rush: M.rush, ok, stars, wrong: M.wrong, looks: M.looks.size, elapsed, failMsg, gaveUp: M.gaveUp, st: M.st, mission: M.m, zone: M.zone, idx: M.idx };
+    const res = { ok, stars, wrong: M.wrong, looks: M.looks.size, elapsed, failMsg, gaveUp: M.gaveUp, st: M.st, mission: M.m, zone: M.zone, idx: M.idx };
     setTimeout(() => { $('#os').classList.remove('on'); if (onEnd) onEnd(res); }, ok ? 1100 : 900);
     if (ok) window.SND.play('success');
   }
@@ -431,7 +498,7 @@
       },
       tip(msg) { if (!alive()) return; M.lastAct = performance.now(); window.SND.play('look'); toast(msg); },
       touch() { if (alive()) M.lastAct = performance.now(); },
-      win() { if (!alive()) return; if (M.demo) { M.demoSolved = true; return; } finish(true); },
+      win() { if (!alive()) return; if (M.m.steps) caseSync(); if (M.demo) { M.demoSolved = true; return; } finish(true); },
       fail(msg) { if (alive() && !M.demo) finish(false, msg); }
     };
   }
@@ -441,15 +508,17 @@
     M.hintLevel = Math.max(M.hintLevel, level + 1);
     $('#m-coach-text').innerHTML = h.text;
     $('#m-coach').classList.add('on');
-    if (level >= 1 && M.drill) { M.pointerHint = true; window.TRAIN.point(); }
-    else if (level >= 1) {
-      M.pointerHint = true; M.target = h.target || null;
-      $('#t-back').classList.toggle('pulse-btn', h.target === 'viewBack' && M.view !== 'back');
-      $('#t-tell').classList.toggle('pulse-btn', h.target === 'tell');
-      syncOS();
-      if (h.target === 'screen' && M.view !== 'front') setView('front'); else render();
-    }
+    if (level >= 1) pointAt(h);
     if (!quiet) window.SND.play('look');
+  }
+  function pointAt(h) {
+    M.pointerHint = true;
+    if (M.drill) { window.TRAIN.point(); return; }
+    M.target = h.target || null;
+    $('#t-back').classList.toggle('pulse-btn', h.target === 'viewBack' && M.view !== 'back');
+    $('#t-tell').classList.toggle('pulse-btn', h.target === 'tell');
+    syncOS();
+    if (h.target === 'screen' && M.view !== 'front') setView('front'); else render();
   }
 
   /* ---------------- 살펴보기 ---------------- */
@@ -458,10 +527,11 @@
     M.looks.set(key, { name, value, tone });
     if (!was || was.value !== value) window.SND.play('look');
     const box = $('#m-looks');
-    box.innerHTML = [...M.looks.values()].map(l => `✅ ${l.name} — <b class="${l.tone}">${l.value}</b>`).join('<br>');
+    box.innerHTML = looksHtml();
     box.scrollTop = box.scrollHeight; // 뒤에서 보기에서는 목록이 짧으니 새로 본 것이 보이게
     syncPath();
   }
+  function looksHtml() { return [...M.looks.values()].map(l => `✅ ${l.name} — <b class="${l.tone}">${l.value}</b>`).join('<br>'); }
   function lookTone(key, d, st) {
     if (key === 'pcLed') return d.pcLed === 'on' ? 'ok' : d.pcLed === 'blink' ? 'mid' : 'bad';
     if (key === 'monLed') return d.monLed === 'on' ? 'ok' : d.monLed === 'blink' ? 'mid' : 'bad';
@@ -615,11 +685,10 @@
 
     $('#t-front').addEventListener('click', () => setView('front'));
     $('#t-back').addEventListener('click', () => { $('#t-back').classList.remove('pulse-btn'); setView('back'); });
-    $('#t-hint').addEventListener('click', () => { if (M && !M.done) showHint(M.hintLevel === 0 ? 0 : 1); });
+    $('#t-hint').addEventListener('click', () => { if (!M || M.done || M.demo) return; if (M.m.steps) caseHint(); else showHint(M.hintLevel === 0 ? 0 : 1); });
     $('#t-tell').addEventListener('click', tellTeacher);
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
-      if (M.rush) { M.gaveUp = true; finish(false, '수리 기사님께 넘겼어요. 다음 호출로!'); return; }
       if (!isTrain(M.m) && M.m.fix) { if (!M.demo) runDemo(); return; }
       M.gaveUp = true;
       finish(false, isTrain(M.m) ? '훈련을 멈췄어요. 힌트를 보면서 다시 해 볼까요?' : '수리 기사님이 와서… 금방 고치고 가셨어요. 이번엔 직접 해 볼까요?');
