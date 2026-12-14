@@ -32,6 +32,17 @@
   // 글자 단위: 첫 글자(공백 아닌) 자리와, 마지막 글자 다음 자리
   const edges = (s) => { s = String(s || ''); const a = Math.max(0, s.search(/\S/)); let b = s.length; while (b > 0 && /\s/.test(s[b - 1])) b--; return [a, b]; };
   const range = (sel) => [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)];
+  // 두 번 딸깍으로 고르는 낱말: 글자·숫자·_ 가 이어진 곳 (띄어쓰기, 쉼표, - . / 같은 기호에서 끊긴다)
+  const isW = (c) => /[\p{L}\p{N}_]/u.test(c || '');
+  function wordAt(s, i) {
+    if (i >= s.length || s[i] === '\n') { if (i > 0 && isW(s[i - 1])) i--; else return null; }
+    let a = i, b = i + 1;
+    if (isW(s[i])) { while (a > 0 && isW(s[a - 1])) a--; while (b < s.length && isW(s[b])) b++; }
+    else if (/[ \t]/.test(s[i])) { while (a > 0 && /[ \t]/.test(s[a - 1])) a--; while (b < s.length && /[ \t]/.test(s[b])) b++; }
+    return [a, b];
+  }
+  // 세 번 딸깍으로 고르는 줄: 줄바꿈과 줄바꿈 사이
+  function lineAt(s, i) { let a = i, b = i; while (a > 0 && s[a - 1] !== '\n') a--; while (b < s.length && s[b] !== '\n') b++; return [a, b]; }
   const FOLDER = { desktop: ['🖥️', '바탕화면'], docs: ['📄', '문서'], down: ['⬇️', '다운로드'], pics: ['🖼️', '사진'], usb: ['💾', 'USB (E:)'], trash: ['🗑️', '휴지통'] };
   const SIDE = ['desktop', 'docs', 'down', 'pics', 'usb'];
   const APP = { explorer: ['📁', '파일 탐색기'], browser: ['🧭', '브라우저'], note: ['📝', '메모장'], err: ['⚠️', '학습앱'] };
@@ -42,7 +53,7 @@
   function makeOS(api, spec) {
     const fs = Object.assign({ desktop: [], docs: [], down: [], pics: [], usb: [], trash: [] }, JSON.parse(JSON.stringify(spec.files || {})));
     const wins = {}, closed = {};
-    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null, boxDrag = null;
+    let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null, boxDrag = null, clicks = null;
     const root = div('d-desk k-desk', null, api.screen);
     const wh = WH - (spec.kb ? KBH : 0), rootH = H - (spec.kb ? KBH : 0);
     if (spec.kb) root.style.bottom = KBH + 'px';
@@ -317,8 +328,23 @@
     function wire(el, w) {
       el.querySelectorAll('.k-sel').forEach(blk => blk.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
-        const key = blk.dataset.sel, h = hit(blk, e);
-        const at = h ? (h.after ? h.i + 1 : h.i) : String(textOf(w, key) || '').length;
+        const key = blk.dataset.sel, s = String(textOf(w, key) || ''), h = hit(blk, e);
+        // 줄 끝(줄바꿈 글자)을 누르면 그 줄 끝에, 글 아래 빈 곳을 누르면 글 맨 끝에 커서
+        let at = h ? (s[h.i] === '\n' ? h.i : h.after ? h.i + 1 : h.i) : s.length;
+        const chs = blk.querySelectorAll('.ch'), lastR = chs.length && chs[chs.length - 1].getBoundingClientRect();
+        if (lastR && e.clientY > lastR.bottom + 2) at = s.length;
+        // 빠르게 두 번 = 낱말, 세 번 = 그 줄 통째로 (화면이 다시 그려져도 세도록 창·글·글자 자리로 센다)
+        const now = performance.now(), ci = h ? h.i : s.length;
+        const n = clicks && clicks.id === w.id && clicks.key === key && now - clicks.t < DBL_MS && Math.abs(clicks.i - ci) <= 1 ? Math.min(3, clicks.n + 1) : 1;
+        clicks = { id: w.id, key, i: ci, t: now, n };
+        if (n >= 2) {
+          const r = n === 2 ? wordAt(s, ci) : lineAt(s, Math.min(ci, s.length));
+          selDrag = null;
+          w.sel = r && r[1] > r[0] ? { key, a: r[0], b: r[1] } : null; w.caret = { key, i: r ? r[1] : at };
+          on(n === 2 ? 'pickWord' : 'pickLine', { id: w.id, key, text: selText(w) });
+          after();
+          return;
+        }
         // 한 번 누르기는 커서만 옮긴다. 끌어야 고른다
         w.sel = null; w.caret = { key, i: at }; selDrag = { id: w.id, key, a: at };
         blk.querySelectorAll('.ch.on').forEach(x => x.classList.remove('on'));
@@ -326,6 +352,7 @@
         if (key === 'note') { const n = blk.querySelector(`.ch[data-i="${at}"]`); const ci = document.createElement('i'); ci.className = 'k-caret'; if (n) blk.insertBefore(ci, n); else blk.appendChild(ci); }
         trackDrag();
       }));
+      if (spec.kb) el.querySelectorAll('.k-sel').forEach(blk => blk.addEventListener('contextmenu', () => api.tip('이번엔 메뉴 대신 단축키로 해 봐요! 고른 뒤 Ctrl + C, 붙일 곳에서 Ctrl + V.')));
       if (w.id === 'browser' && w.board) {
         el.querySelector('[data-k=board-box]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; w.boardFocus = true; focus('browser'); on('boardFocus'); after(); });
         el.querySelector('[data-k=board-send]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); on('send', w.boardImg); after(); });
@@ -415,16 +442,17 @@
     /* ---------- 글자 고르기 (끌어서 파랗게) ---------- */
     function selBlock(w, key, text, cls) {
       const s = String(text || ''), sel = w.sel && w.sel.key === key ? range(w.sel) : null, [fa, fb] = edges(s);
+      const mk = (spec.marks && spec.marks(os, w, key, s)) || {}; // 출동이 짚을 글자 (힌트·시범용 data-k)
       // 메모장이 맨 앞이고 고른 글자가 없으면 깜빡이는 커서(글자가 들어갈 자리)를 보여 준다
       const ci = key === 'note' && !sel && top() === w.id ? Math.min(s.length, w.caret && w.caret.key === key ? w.caret.i : s.length) : -1;
       let h = '';
       for (let i = 0; i < s.length; i++) {
         if (i === ci) h += '<i class="k-caret"></i>';
-        const mark = i === fa ? ` data-k="${key}-first"` : i === fb - 1 ? ` data-k="${key}-last"` : '';
+        const mark = mk[i] ? ` data-k="${mk[i]}"` : i === fa ? ` data-k="${key}-first"` : i === fb - 1 ? ` data-k="${key}-last"` : '';
         h += `<span class="ch${sel && i >= sel[0] && i < sel[1] ? ' on' : ''}" data-i="${i}"${mark}>${esc(s[i])}</span>`;
       }
       if (ci === s.length) h += '<i class="k-caret"></i>';
-      return `<div class="${cls} k-sel" data-sel="${key}">${h}</div>`;
+      return `<div class="${cls}${w.dense ? ' dense' : ''} k-sel" data-sel="${key}">${h}</div>`;
     }
     // 마우스에서 가장 가까운 글자와, 그 글자의 오른쪽 절반인지
     function hit(blk, e) {
@@ -473,6 +501,7 @@
           os.clip = { type: 'files', names, from: w.folder, cut };
           toast(`📋 파일 ${names.length}개를 ${cut ? '잘라' : '복사해'} 두었어요 (아직 눈에는 안 보여요)`);
         } else if (w && w.sel && selText(w).trim()) {
+          if (cut && t !== 'note') { api.tip('웹 페이지 글은 잘라 낼 수 없어요. 복사(Ctrl + C)만 돼요.'); return; }
           os.clip = { type: 'text', text: selText(w).trim() };
           if (cut && t === 'note') noteReplace(w, '');
           toast(`📋 글자를 ${cut ? '잘라' : '복사해'} 두었어요 (아직 눈에는 안 보여요)`);
@@ -840,7 +869,7 @@
       os.open('note', NOTE('독서 감상문.txt', '인상 깊은 문장: ', { x: 456, y: 34, w: 372, h: 270 }));
       os.open('browser', { title: '꿈터 도서관', url: 'library.hana.kr/book/12', page: '<h4>📖 어린 왕자 — 오늘의 문장</h4>', quote: QUOTE, x: 14, y: 14, w: 430, h: 250 });
     },
-    goal: (os) => stepLine(os.flags.copied, '1️⃣', '문장을 <b>끌어서</b> 고르고 <b>Ctrl + C</b> (복사)') + '<br>' + stepLine(false, '2️⃣', '메모장을 누르고 <b>Ctrl + V</b> (붙여넣기)'),
+    goal: (os) => stepLine(os.flags.copied, '1️⃣', '문장을 골라 <b>Ctrl + C</b> (복사)<div class="tr-sub">끝까지 끌거나, 문장 위를 빠르게 세 번 딸깍</div>') + '<br>' + stepLine(false, '2️⃣', '메모장을 누르고 <b>Ctrl + V</b> (붙여넣기)'),
     done: (os) => os.wins.note && os.wins.note.text.includes(QUOTE),
     okMsg: '한 글자도 안 틀리고 옮겨졌어요!',
     hint(os) {
@@ -849,7 +878,7 @@
       return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyV');
     },
     on(ev, a, os) {
-      if (ev === 'copy') { if (a.clip.text === QUOTE) os.flags.copied = true; else os.api.tip('문장 일부만 복사됐어요. 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!'); }
+      if (ev === 'copy') { if (a.clip.text === QUOTE) os.flags.copied = true; else os.api.tip('문장 일부만 복사됐어요. 문장 위를 빠르게 세 번 딸깍하거나, 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!'); }
       if (ev === 'paste' && !os.wins.note.text.includes(QUOTE)) os.api.tip('일부만 붙었어요. Ctrl + Z 로 되돌리고, 문장 전체를 다시 복사해요.');
     }
   });
@@ -1050,9 +1079,261 @@
       return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
     },
     on(ev, a, os) {
-      if (ev === 'copy' && a.clip.text !== CASE_QUOTE && a.clip.type === 'text') os.api.tip('문장 일부만 복사됐어요. 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!');
+      if (ev === 'copy' && a.clip.text !== CASE_QUOTE && a.clip.type === 'text') os.api.tip('문장 일부만 복사됐어요. 문장 위를 빠르게 세 번 딸깍하거나, 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!');
       if (ev === 'paste' && !os.wins.note.text.includes(CASE_QUOTE)) os.api.tip('일부만 붙었어요. Ctrl + Z 로 되돌리고, 문장 전체를 다시 복사해요.');
       if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽이에요. 다른 창을 앞으로 가져와 반대쪽으로!'); }
     }
   });
+  /* ================= 복붙 연습실 (clip-1 ~ clip-7) =================
+     할 때마다 글이 바뀐다. make() 가 { src, note, items } 를 만든다.
+     note.text 의 {1} {2}… 자리가 빈칸(____)이고, items[i].want 를 옮겨 그 줄을 채우면 된다.
+     how: word(두 번 딸깍) · line(세 번 딸깍) · drag(끌기) · cut(메모장 안에서 줄을 잘라 옮기기)
+     어떻게 골랐는지가 아니라 무엇이 옮겨졌는지로 본다 (끌어서 골라도 맞으면 된다). */
+  const BL = '____';
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const linesOf = (t) => String(t || '').split('\n');
+  const bestOf = (id) => { try { const s = window.__app.save(); return (s.best && s.best[id]) || 0; } catch (e) { return 0; } };
+  const PART = {
+    word: '낱말 일부만 골라졌어요. 낱말 위를 빠르게 두 번 딸깍!',
+    line: '한 낱말만 골라졌어요. 줄 통째로는 빠르게 세 번 딸깍!',
+    code: '- . / 나 띄어쓰기에서 낱말이 끊겨서 일부만 골라졌어요. 줄 통째로는 빠르게 세 번 딸깍!',
+    drag: '일부만 골라졌어요. 필요한 부분의 처음부터 끝까지 끌어요.',
+    cut: '줄 일부만 골라졌어요. 줄 위를 빠르게 세 번 딸깍!'
+  };
+  const MORE = {
+    word: '필요 없는 글자까지 골라졌어요. 낱말 하나만 고르려면 두 번 딸깍!',
+    drag: '필요 없는 글자까지 골라졌어요. 필요한 부분만 끌어요(이름표·괄호는 빼고).'
+  };
+
+  function clipDrill(o) {
+    const srcId = (it) => it.how === 'cut' ? 'note' : 'browser';
+    const srcKey = (it) => it.how === 'cut' ? 'note' : 'quote';
+    const noteText = (os) => (os.wins.note && os.wins.note.text) || '';
+    const hasLine = (os, t) => linesOf(noteText(os)).some(l => norm(l) === norm(t));
+    const isDone = (os, it) => hasLine(os, it.expect) && !(it.how === 'cut' && hasLine(os, it.want));
+    const left = (os) => os.task.items.filter(it => !isDone(os, it));
+    const next = (os) => left(os)[0];
+    const doneN = (os) => os.task.items.length - left(os).length;
+    // 글 속 자리: [줄의 시작 위치, 줄]
+    function findLine(t, test) { let at = 0; for (const l of linesOf(t)) { if (test(l)) return [at, l]; at += l.length + 1; } return null; }
+    const slotLine = (os, it) => findLine(noteText(os), l => norm(l).startsWith(norm(it.pre)));
+    function blankAt(os, it) { const f = findLine(noteText(os), l => norm(l).startsWith(norm(it.pre)) && l.includes(BL)); return f ? f[0] + f[1].indexOf(BL) : -1; }
+    function srcAt(os, it) {
+      if (it.how === 'cut') { const f = findLine(noteText(os), l => norm(l) === norm(it.want)); return f ? f[0] + f[1].search(/\S/) : -1; }
+      return String((os.wins.browser && os.wins.browser.quote) || '').indexOf(it.want);
+    }
+    const timeNow = (os) => Math.floor((performance.now() - os.t0) / 1000);
+
+    const spec = {
+      kb: true,
+      setup(os) {
+        const t = o.make(), tl = linesOf(t.note.text);
+        const items = t.items.map((x, i) => {
+          const l = tl.find(y => y.includes(`{${i + 1}}`)), [pre, post] = l.split(`{${i + 1}}`);
+          return Object.assign({}, x, { pre, post, expect: pre + x.want + post, label: x.label || norm(pre).replace(/[:.]$/, '') });
+        });
+        os.task = { items };
+        os.t0 = performance.now();
+        os.open('note', NOTE(t.note.file, t.note.text.replace(/\{\d+\}/g, BL), Object.assign({ x: 424, y: 6, w: 408, h: 326, dense: true }, t.note.win)));
+        if (t.src) os.open('browser', Object.assign({ title: t.src.title, url: t.src.url, page: `<h4>${t.src.head}</h4>`, quote: t.src.text, x: 8, y: 6, w: 408, h: 326, dense: true }, t.src.win));
+        if (o.timed) { const tick = () => { os.api.goal(spec.goal(os)); os.api.after(1000, tick); }; os.api.after(1000, tick); }
+      },
+      goal(os) {
+        const its = os.task.items, n = doneN(os);
+        let h = `<b>${o.title}</b><div class="tr-sub">${o.sub}</div>`;
+        h += `<div style="margin-top:6px">옮긴 것 <b>${n}</b> / ${its.length}`;
+        if (o.timed) { const b = bestOf(o.id); h += ` · ⏱ <b>${timeNow(os)}</b>초${b ? ` <span class="tr-sub" style="display:inline">(최고 ${b}초)</span>` : ''}`; }
+        h += '</div>';
+        if (o.list) h += its.map(it => `${isDone(os, it) ? '✅' : '⬜'} ${it.label}`).join(' &nbsp;');
+        return h;
+      },
+      done: (os) => left(os).length === 0,
+      okMsg: o.okMsg,
+      // 지금 옮길 것의 처음·끝 글자, 그리고 그 빈칸에 표시 (힌트와 수리 맡기기 시범이 짚는다)
+      marks(os, w, key) {
+        const it = next(os); if (!it) return null;
+        const m = {};
+        if (w.id === srcId(it) && key === srcKey(it)) { const i = srcAt(os, it); if (i >= 0) { m[i + it.want.length - 1] = 'src-next-e'; m[i] = 'src-next'; } } // 한 글자 낱말(붓)은 처음 표시가 이긴다
+        if (w.id === 'note' && key === 'note') { const b = blankAt(os, it); if (b >= 0) { m[b] = 'dst-next'; m[b + BL.length - 1] = 'dst-next-e'; } }
+        return m;
+      },
+      hint(os) {
+        const it = next(os); if (!it) return null;
+        const cut = it.how === 'cut', sw = os.wins[srcId(it)];
+        const have = os.clip && os.clip.type === 'text' && norm(os.clip.text) === norm(it.want) && !(cut && hasLine(os, it.want));
+        if (!have) {
+          const picked = sw && sw.sel && sw.sel.key === srcKey(it) && norm(os.selText(sw)) === norm(it.want);
+          return picked && os.top() === srcId(it) ? need(os, ['ctrl'], cut ? 'KeyX' : 'KeyC') : ['src-next', 'src-next-e'];
+        }
+        const n = os.wins.note, b = blankAt(os, it);
+        const onBlank = n.sel && n.sel.key === 'note' && range(n.sel)[0] === b && os.selText(n) === BL;
+        return onBlank && os.top() === 'note' ? need(os, ['ctrl'], 'KeyV') : ['dst-next', 'dst-next-e'];
+      },
+      on(ev, a, os) {
+        const before = os.flags.dn || 0, now = doneN(os), cand = left(os);
+        os.flags.dn = now;
+        if (now > before && now < os.task.items.length) os.api.ok(null, 'plug');
+        if (ev === 'copy' && a.clip.type === 'text') {
+          const c = norm(a.clip.text);
+          const exact = cand.find(x => norm(x.want) === c);
+          if (exact) {
+            if (exact.how === 'cut' && !a.cut) os.api.tip('복사(C)하면 원래 줄이 그대로 남아요. 옮기려면 잘라 내기 Ctrl + X!');
+            else if (o.once && os.flags.copied && !os.flags.onceTold) { os.flags.onceTold = true; os.api.tip('또 복사하지 않아도 돼요! 복사한 글은 다른 걸 복사하기 전까지 남아 있어서, Ctrl + V 만 누르면 돼요.'); }
+            os.flags.copied = true;
+            return;
+          }
+          const part = cand.find(x => norm(x.want).includes(c));
+          if (part) { os.api.tip(PART[part.code ? 'code' : part.how]); return; }
+          const more = cand.find(x => c.includes(norm(x.want)));
+          if (more) { os.api.tip(MORE[more.how === 'drag' ? 'drag' : 'word']); return; }
+          return;
+        }
+        if (ev === 'paste') {
+          if (now > before) return;
+          for (const x of cand) {
+            const f = slotLine(os, x); if (!f) continue;
+            const l = f[1];
+            if (l.includes('_') && norm(l) !== norm(x.pre + BL + x.post)) { os.api.tip('빈칸 ____ 이 그대로 남았어요. Ctrl + Z 로 되돌리고, 빈칸을 두 번 딸깍해 고른 뒤 붙여 넣어요.'); return; }
+            if (!l.includes(BL) && norm(l) !== norm(x.expect)) { os.api.tip(`‘${x.label}’ 칸에 다른 글이 들어갔어요. Ctrl + Z 로 되돌려요.`); return; }
+          }
+          os.api.tip('붙일 자리가 아니에요. Ctrl + Z 로 되돌리고, 빈칸 ____ 을 두 번 딸깍해 고른 뒤 붙여 넣어요.');
+          return;
+        }
+        if (ev === 'select' && !os.flags.slowTold) {
+          const w = os.wins[a.id], t = w && norm(os.selText(w)); if (!t) return;
+          const x = cand.find(y => norm(y.want) === t && (y.how === 'word' || y.how === 'line'));
+          if (x) { os.flags.slowTold = true; os.api.tip(x.how === 'word' ? '끌어도 되지만, 낱말 하나는 두 번 딸깍이 더 빨라요!' : '끌어도 되지만, 줄 통째로는 세 번 딸깍이 더 빨라요!'); }
+        }
+      }
+    };
+    return keyDrill(spec);
+  }
+  // 받는 글 칸 만들기: [이름표, …] → "이름표{1}\n이름표{2}…"
+  const slots = (labels) => labels.map((l, i) => `${l}{${i + 1}}`).join('\n');
+  const rcode = (n, set) => Array.from({ length: n }, () => set[Math.floor(Math.random() * set.length)]).join('');
+
+  // 1. 두 번 딸깍 = 낱말 하나
+  D.clipWord = clipDrill({
+    id: 'clip-1', title: '준비물 네 가지를 빈칸으로', sub: '낱말 위 <b>두 번 딸깍</b> → <b>Ctrl + C</b> → 빈칸 ____ <b>두 번 딸깍</b> → <b>Ctrl + V</b>',
+    okMsg: '네 개 모두 쉼표 없이 깔끔하게!',
+    make() {
+      const P = pick([
+        { head: '🏫 가정통신문', url: 'school.hana.kr/notice/31', title: '11월 체험학습 안내', top: '장소: 푸른숲 생태공원', end: '모이는 시각: 오전 8시 40분', name: '체험학습', all: ['도시락', '물병', '우비', '필기도구', '돗자리'] },
+        { head: '🧪 과학실 안내', url: 'school.hana.kr/sci/7', title: '소금물 얼리기 실험', top: '장소: 2층 과학실', end: '실험 뒤 정리: 모둠별로', name: '실험', all: ['비커', '온도계', '소금', '스포이트', '보안경'] },
+        { head: '🎨 미술 시간 안내', url: 'school.hana.kr/art/12', title: '가을 풍경 그리기', top: '장소: 미술실', end: '완성 작품은 복도에 걸어요', name: '미술', all: ['물감', '붓', '팔레트', '스케치북', '물통'] }
+      ]);
+      const its = shuffle(P.all).slice(0, 4);
+      return {
+        src: { title: P.head.slice(2), url: P.url, head: P.head, text: [P.title, P.top, '준비물: ' + its.join(', '), P.end].join('\n') },
+        note: { file: P.name + ' 준비물.txt', text: `${P.name} 준비물 챙기기\n` + slots(['1. ', '2. ', '3. ', '4. ']) },
+        items: its.map(w => ({ want: w, how: 'word' }))
+      };
+    }
+  });
+
+  // 2. 한 번 복사, 여러 번 붙이기
+  D.clipOnce = clipDrill({
+    id: 'clip-2', once: true, title: '모둠 이름을 네 군데에', sub: '모둠 이름을 <b>한 번만</b> 복사 → 빈칸마다 두 번 딸깍 → <b>Ctrl + V</b><br>복사한 글은 계속 남아 있어요',
+    okMsg: '한 번 복사로 네 군데 모두!',
+    make() {
+      const name = pick(['반딧불이탐험대', '초록지구지킴이', '별빛과학수사대', '무지개발명단', '한빛꼬마기자단']);
+      return {
+        src: { title: '모둠 게시판', url: 'class.hana.kr/team/3', head: '📌 우리 모둠 소식', text: `우리 모둠 이름이 정해졌어요!\n모둠 이름: ${name}\n모둠원: 하람, 도윤, 서진, 윤아\n발표 날: 금요일 3교시` },
+        note: { file: '모둠 과제.txt', text: '모둠 과제 준비\n' + slots(['표지 제목: ', '1쪽 머리글: ', '발표 첫 장: ', '마무리: 지금까지 ']).replace('{4}', '{4} 모둠이었습니다.') },
+        items: [1, 2, 3, 4].map(() => ({ want: name, how: 'word' }))
+      };
+    }
+  });
+
+  // 3. 세 번 딸깍 = 한 줄(문장) 통째로
+  D.clipLine = clipDrill({
+    id: 'clip-3', title: '수칙 세 문장 옮기기', sub: '문장 위 <b>세 번 딸깍</b> → Ctrl + C → 빈칸 두 번 딸깍 → Ctrl + V',
+    okMsg: '긴 문장도 세 번 딸깍으로 통째로!',
+    make() {
+      const P = pick([
+        { 실험실: ['실험 중에는 보안경을 쓴다.', '약품은 손으로 만지지 않는다.', '끝나면 손을 비누로 씻는다.'], 운동장: ['공을 차기 전에 주변을 살핀다.', '철봉은 한 사람씩 탄다.', '더운 날에는 물을 자주 마신다.'] },
+        { 도서관: ['읽은 책은 제자리에 꽂는다.', '작은 목소리로 말한다.', '빌린 책은 기한 안에 돌려준다.'], 급식실: ['줄을 서서 차례를 기다린다.', '먹을 만큼만 받는다.', '다 먹은 식판은 정리한다.'] }
+      ]);
+      const cats = shuffle(Object.keys(P)), want = pick(cats), mine = shuffle(P[want]);
+      const text = ['우리 학교 생활 수칙'].concat(...cats.map(c => [c + '에서'].concat(c === want ? mine : shuffle(P[c])))).join('\n');
+      return {
+        src: { title: '생활 수칙', url: 'school.hana.kr/rules', head: '📋 생활 수칙', text },
+        note: { file: want + ' 수칙.txt', text: `${want} 수칙 (세 문장 모두)\n` + slots(['1. ', '2. ', '3. ']) },
+        items: mine.map(w => ({ want: w, how: 'line' }))
+      };
+    }
+  });
+
+  // 4. 잘라 내서 순서 맞추기 (Ctrl + X)
+  D.clipCut = clipDrill({
+    id: 'clip-4', title: '뒤죽박죽 순서 바로잡기', sub: '줄 위 <b>세 번 딸깍</b> → <b>Ctrl + X</b>(잘라 내기) → 번호 옆 빈칸 두 번 딸깍 → Ctrl + V',
+    okMsg: '다시 치지 않고 순서만 쏙쏙!',
+    make() {
+      const P = pick([
+        { name: '라면 끓이기', s: ['냄비에 물 550ml를 붓는다.', '물이 끓으면 면과 스프를 넣는다.', '4분 동안 더 끓인다.', '불을 끄고 그릇에 담는다.'] },
+        { name: '손 씻기', s: ['손에 물을 묻힌다.', '비누 거품을 골고루 낸다.', '손가락 사이까지 30초 동안 문지른다.', '흐르는 물에 헹구고 닦는다.'] },
+        { name: '씨앗 심기', s: ['화분에 흙을 담는다.', '씨앗을 심고 흙을 살짝 덮는다.', '물을 흠뻑 준다.', '햇빛이 드는 곳에 둔다.'] }
+      ]);
+      let mix; do { mix = shuffle(P.s); } while (mix.join() === P.s.join());
+      return {
+        note: { file: P.name + '.txt', text: `${P.name} (뒤죽박죽)\n${mix.join('\n')}\n\n바른 순서\n` + slots(['1. ', '2. ', '3. ', '4. ']), win: { x: 110, w: 620 } },
+        items: P.s.map(w => ({ want: w, how: 'cut' }))
+      };
+    }
+  });
+
+  // 5. 코드·주소·번호는 줄 통째로
+  D.clipCode = clipDrill({
+    id: 'clip-5', title: '코드·주소·번호 옮기기', sub: '줄 위 <b>세 번 딸깍</b> → Ctrl + C → 빈칸 두 번 딸깍 → Ctrl + V<br>두 번 딸깍은 - . / 띄어쓰기에서 끊겨요',
+    okMsg: '한 글자도 안 틀리고 옮겼어요!',
+    make() {
+      const S = 'ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789';
+      const code = [rcode(3, S), rcode(3, S), rcode(3, S)].join('-');
+      const url = 'class.hana.kr/' + pick(['p', 'r', 'go']) + '/' + rcode(2, 'abcdefghjkmnpqrstuvwxyz') + rcode(3, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789');
+      const meet = [rcode(3, '123456789'), rcode(4, '0123456789'), rcode(4, '0123456789')].join(' ');
+      return {
+        src: { title: '온라인 수업', url: 'class.hana.kr/today', head: '💻 오늘의 온라인 수업', text: `참여 코드\n${code}\n자료 주소\n${url}\n화상 회의 번호\n${meet}` },
+        note: { file: '수업 참여 메모.txt', text: '수업 참여 메모\n' + slots(['참여 코드: ', '자료 주소: ', '회의 번호: ']) },
+        items: [code, url, meet].map(w => ({ want: w, how: 'line', code: true }))
+      };
+    }
+  });
+
+  // 6. 알맞은 고르기 골라 쓰기: 낱말·줄·일부
+  D.clipForm = clipDrill({
+    id: 'clip-6', list: true, title: '안내문 보고 신청서 채우기', sub: '낱말 하나 <b>두 번 딸깍</b> · 줄 전체 <b>세 번 딸깍</b> · 줄의 일부 <b>끌기</b>',
+    okMsg: '방법을 골라 가며 신청서 완성!',
+    make() {
+      const P = pick([
+        { head: '🔭 하늘별 과학 캠프', place: '하늘별천문대', date: '12월 6일 토요일', when: '(오전 10시 출발)', bring: '따뜻한 겉옷과 개인 물병', where: '과학실', who: '김별 선생님' },
+        { head: '🧑‍🔧 진로 체험의 날', place: '미래직업체험관', date: '11월 28일 금요일', when: '(오후 1시 출발)', bring: '학생증과 필기도구', where: '교무실', who: '한빛 선생님' },
+        { head: '📚 가을 독서 캠프', place: '별빛도서관', date: '10월 18일 토요일', when: '(오전 9시 시작)', bring: '읽고 싶은 책 한 권', where: '도서실', who: '이솔 선생님' }
+      ]);
+      return {
+        src: { title: '행사 안내', url: 'school.hana.kr/event', head: P.head, text: `장소: ${P.place}\n날짜: ${P.date} ${P.when}\n준비물\n${P.bring}\n문의: ${P.where} ${P.who}` },
+        note: { file: '신청서.txt', text: '참가 신청서\n' + slots(['장소: ', '날짜: ', '준비물: ', '문의할 분: ']) },
+        items: [{ want: P.place, how: 'word', label: '장소' }, { want: P.date, how: 'drag', label: '날짜' }, { want: P.bring, how: 'line', label: '준비물' }, { want: P.who, how: 'drag', label: '문의할 분' }]
+      };
+    }
+  });
+
+  // 7. 시간 도전: 여섯 칸 (낱말 셋, 문장 둘, 코드 하나)
+  D.clipRace = clipDrill({
+    id: 'clip-7', timed: true, title: '여섯 칸 빨리 채우기', sub: '낱말은 <b>두 번</b>, 문장·코드는 <b>세 번</b> 딸깍. 다시 하면 글이 바뀌어요',
+    okMsg: '여섯 칸 끝!',
+    make() {
+      const words = shuffle(['무지개', '고슴도치', '해바라기', '징검다리', '소나기', '도토리', '반딧불이', '두더지', '바람개비', '민들레', '다람쥐', '눈사람', '조약돌', '달팽이', '부엉이']).slice(0, 3);
+      const sents = shuffle(['바람이 불면 나뭇잎이 춤을 춘다.', '개미는 겨울을 위해 먹이를 모은다.', '달은 스스로 빛을 내지 못한다.', '물은 0도에서 얼기 시작한다.', '지구는 하루에 한 바퀴 돈다.', '꿀벌은 춤으로 길을 알려 준다.', '고래는 물고기가 아니라 포유류다.', '봄이 오면 개구리가 잠에서 깬다.'])
+        .filter(s => !words.some(w => s.includes(w))).slice(0, 2);
+      const code = rcode(3, 'ABCDEFGHJKMNPQRSTUVWXYZ') + '-' + rcode(3, '23456789ABCDEFGHJK');
+      return {
+        src: { title: '받아쓰기', url: 'class.hana.kr/dict/5', head: '✏️ 오늘의 받아쓰기', text: `오늘의 낱말\n① ${words[0]}   ② ${words[1]}   ③ ${words[2]}\n오늘의 문장\n${sents[0]}\n${sents[1]}\n비밀 코드\n${code}` },
+        note: { file: '받아쓰기 정리.txt', text: '받아쓰기 정리\n' + slots(['낱말 ①: ', '낱말 ②: ', '낱말 ③: ', '문장 1: ', '문장 2: ', '비밀 코드: ']) },
+        items: words.map(w => ({ want: w, how: 'word' })).concat(sents.map(s => ({ want: s, how: 'line' })), [{ want: code, how: 'line', code: true }])
+      };
+    }
+  });
+
 })();

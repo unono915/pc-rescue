@@ -51,7 +51,9 @@
   $('#btn-train').addEventListener('click', () => { window.SND.play('click'); goZone('train'); });
 
   const isTrain = (m) => !!m.drill && !m.desk;
-  const kindOf = (m) => isTrain(m) ? '훈련' : m.steps ? '사건' : '출동';
+  const kindOf = (m) => isTrain(m) ? '훈련' : m.practice ? '과제' : m.steps ? '사건' : '출동';
+  const coached = (m) => isTrain(m) || !!m.practice; // 그만두면 '수리 기사님'이 아니라 '쉬어 가기'
+  const bestOf = (id) => (save.best && save.best[id]) || 0; // 시간 도전 최고 기록(초)
   /* 종합 출동(복합 사건)은 다른 구역에서 출동을 RUSH_NEED 개 이상 해결하면 열린다 */
   const RUSH_ZONES = ['power', 'connect', 'window', 'keys', 'net'];
   const RUSH_NEED = 5;
@@ -87,7 +89,7 @@
     } else if (z.ready) {
       const n = MISSIONS[z.id].length, cleared = MISSIONS[z.id].filter(m => starsOf(m.id) > 0).length;
       card.innerHTML = `<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
-        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">${z.id === 'train' ? '훈련' : z.id === 'rush' ? '사건' : '출동'} ${cleared}/${n}</span></span>
+        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">${kindOf(MISSIONS[z.id][0])} ${cleared}/${n}</span></span>
         <button class="btn coral small" id="zone-go">들어가기</button></div>`;
       $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
     } else {
@@ -125,7 +127,7 @@
       const s = starsOf(m.id);
       b.innerHTML = `<div class="num">${kindOf(m)} ${i + 1}${m.skill ? ' · ' + m.skill : ''}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
         <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : `앞 ${kindOf(m)}을 해결하면 열려요`}</div>
-        <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</div>`;
+        <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}${m.timed && bestOf(m.id) ? ` <small>⏱ ${bestOf(m.id)}초</small>` : ''}</div>`;
       b.addEventListener('click', () => { if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
       grid.appendChild(b);
     });
@@ -145,19 +147,23 @@
   function onMissionEnd(res) {
     lastRes = res;
     if (res.ok && res.stars > starsOf(res.mission.id)) { save.stars[res.mission.id] = res.stars; persist(); }
+    // 시간 도전: 해낸 판의 시간만 최고 기록으로
+    const prevBest = bestOf(res.mission.id), newBest = !!(res.ok && res.mission.timed && (!prevBest || res.elapsed < prevBest));
+    if (newBest) { save.best = save.best || {}; save.best[res.mission.id] = res.elapsed; persist(); }
     show('scr-result');
     const st = res.st, d = window.SIM.derive(st);
     window.SCREENS.drawResult($('#svg-result'), st, d);
     $('#r-where').textContent = `${res.zone.icon} ${res.zone.name} · ${kindOf(res.mission)} ${res.idx + 1} ${res.ok ? '완료' : ''}`;
     const t = $('#r-title');
-    t.textContent = res.ok ? (isTrain(res.mission) ? '훈련 통과!' : '딸깍! 해결!') : (res.gaveUp ? (isTrain(res.mission) ? '잠깐 쉬어 가요' : '수리 기사님 호출…') : '앗, 이런!');
+    t.textContent = res.ok ? (isTrain(res.mission) ? '훈련 통과!' : res.mission.practice ? '과제 완료!' : '딸깍! 해결!') : (res.gaveUp ? (coached(res.mission) ? '잠깐 쉬어 가요' : '수리 기사님 호출…') : '앗, 이런!');
     t.classList.toggle('fail', !res.ok);
     const stars = $('#r-stars'); stars.textContent = '';
     for (let i = 0; i < 3; i++) setTimeout(() => { stars.textContent += i < res.stars ? '⭐' : '☆'; if (i < res.stars) window.SND.play('star'); }, 250 + i * 260);
-    $('#r-stats').textContent = res.ok && res.mission.drill ? `${res.elapsed}초 · 헛손질 ${res.wrong}번` : res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
+    const rec = res.ok && res.mission.timed ? (newBest ? (prevBest ? ` · 🎉 새 기록! (전 ${prevBest}초)` : ' · 첫 기록!') : ` · 최고 기록 ${prevBest}초`) : '';
+    $('#r-stats').textContent = res.ok && res.mission.drill ? `${res.elapsed}초 · 헛손질 ${res.wrong}번${rec}` : res.ok ? `살펴보기 ${res.looks}번 · ${res.elapsed}초 · 헛손질 ${res.wrong}번` + (res.looks === 0 ? ' — 다음엔 먼저 살펴봐요!' : '') : (res.failMsg || '');
     $('#r-learn').innerHTML = '🧠 <b>기억하기</b><br>' + res.mission.learn;
     $('#r-retry').textContent = '↺ 다시';
-    $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : res.gaveUp && !isTrain(res.mission) ? '기사님 덕분에 됐어요! 다음엔 같이 해 봐요.' : '아직 안 됐어요… 다시 봐 주세요!'}”`;
+    $('#r-thanks').innerHTML = `${res.mission.face} ${res.mission.student}: “${res.ok ? res.mission.thanks : res.gaveUp && !coached(res.mission) ? '기사님 덕분에 됐어요! 다음엔 같이 해 봐요.' : '아직 안 됐어요… 다시 봐 주세요!'}”`;
     const list = MISSIONS[res.zone.id];
     const hasNext = res.ok && res.idx + 1 < list.length;
     const nb = $('#r-next');

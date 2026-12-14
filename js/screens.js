@@ -32,7 +32,7 @@
 
   // 지도: zones 위치
   // 길 순서: 훈련소 → 전원실 → 연결실 → 창·파일실 → 단축키 도장 → 인터넷 상황실 → 종합 출동
-  const ZPOS = { train: [30, 40], power: [100, 40], connect: [170, 40], window: [170, 110], keys: [100, 110], net: [30, 110], rush: [100, 165] };
+  const ZPOS = { train: [30, 40], power: [100, 40], connect: [170, 40], window: [170, 110], keys: [100, 110], net: [30, 110], clip: [30, 165], rush: [100, 165] };
   const MAP_O = { ox: 660, oy: 180, k: 3.1 };
   function drawMap(svg, zones, progress, selected, onPick) {
     clear(svg);
@@ -52,6 +52,7 @@
       net: (gr, x, y) => { box(gr, o, x - 8, y - 6, 4, 16, 10, 5, '#FFFFFF'); box(gr, o, x - 6, y - 4, 9, 2, 2, 12, '#9C92B5'); box(gr, o, x + 4, y - 4, 9, 2, 2, 12, '#9C92B5'); },
       window: (gr, x, y) => { box(gr, o, x - 8, y - 8, 4, 14, 2, 12, '#FFFFFF'); box(gr, o, x - 4, y - 4, 4, 14, 2, 12, '#BCD9F2'); },
       keys: (gr, x, y) => { for (let i = 0; i < 3; i++) box(gr, o, x - 10 + i * 7, y - 4, 4, 6, 6, 4, '#FFFFFF'); },
+      clip: (gr, x, y) => { box(gr, o, x - 9, y - 7, 4, 10, 13, 2, '#FFFFFF'); box(gr, o, x + 1, y - 3, 6, 10, 13, 2, '#BCD9F2'); box(gr, o, x - 6, y - 11, 6, 6, 3, 2, '#C9A27A'); },
       rush: (gr) => { box(gr, o, 92, 158, 4, 16, 14, 10, '#FF7A6B'); box(gr, o, 96, 161, 14, 8, 8, 6, '#FFFFFF'); }
     };
     const labels = [];

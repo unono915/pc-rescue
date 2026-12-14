@@ -405,6 +405,9 @@ button{font:inherit;color:inherit}
 .k-win .k-text{flex:1}
 .k-sel .k-caret{width:2px;height:1.15em;margin-right:-2px;vertical-align:text-bottom;background:#2B2840}
 .k-quote{margin:8px 0;padding:12px 14px;background:#FFF6E0;border-radius:8px;font-size:18px;line-height:1.7;white-space:pre-wrap}
+/* 복붙 연습실: 여러 줄 글은 조금 작게 */
+.k-quote.dense{margin:4px 0;padding:8px 12px;font-size:15px;line-height:1.65}
+.k-text.dense{font-size:15px;line-height:1.6}
 .k-win.full{border:0;border-radius:0}.k-win.full .d-win-title{display:none}
 .k-video{flex:1;background:radial-gradient(circle at 30% 30%,#3B3466,#14121F);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.6}
 .k-video small{font-size:14px;color:#CFC8E0}

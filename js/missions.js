@@ -21,6 +21,8 @@
       desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처, 창 분할! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
     { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
       desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
+    { id: 'clip', name: '복붙 연습실', icon: '📋', sub: '복사·붙여넣기 숙달', color: '#FFF3D6', ready: true,
+      desc: '복사·붙여넣기를 손에 익혀요! 두 번 딸깍은 낱말, 세 번 딸깍은 한 줄, 끌기는 원하는 만큼. 고르고 Ctrl + C · X · V. 할 때마다 글이 바뀌니 여러 번 연습해요.' },
     { id: 'rush', name: '종합 출동', icon: '🚨', sub: '복합 사건', color: '#FFC9C0', ready: true,
       desc: '친구는 “고장났어요!” 한마디뿐인데, 문제는 하나가 아니에요. 할 일 목록 없이 직접 살펴보고, 본체·선부터 화면 속 일까지 배운 것을 모두 써서 해결해요.' }
   ];
@@ -317,9 +319,9 @@
       {
         id: 'keys-1', drill: 'kbCopy', desk: true, skill: 'Ctrl+C · Ctrl+V', student: '하람', seat: 4, face: '🧑‍🎓', faceBg: '#FFE3EC',
         call: '책 문장을 감상문에 그대로 옮겨야 하는데\n한 글자씩 치다가 자꾸 틀려요!', time: 110,
-        hints: [{ text: '옮길 글자를 <b>끌어서 파랗게</b> 고르고 <b>Ctrl + C</b>(복사), 붙일 곳에서 <b>Ctrl + V</b>(붙여넣기)!' },
+        hints: [{ text: '옮길 글자를 <b>끌어서 파랗게</b> 고르고(문장 위를 빠르게 <b>세 번 딸깍</b>해도 돼요) <b>Ctrl + C</b>(복사), 붙일 곳에서 <b>Ctrl + V</b>(붙여넣기)!' },
                 { text: '화면 키보드에서 <b>Ctrl</b>을 누르면 노랗게 켜져요. 그다음 <b>C</b>. 진짜 키보드는 Ctrl을 누른 채 C.' }],
-        learn: '<b>Ctrl + C</b> 복사, <b>Ctrl + V</b> 붙여넣기.<br>먼저 끌어서 <b>고르고</b>(파랗게) → 복사 → 붙일 곳을 누르고 → 붙여넣기!',
+        learn: '<b>Ctrl + C</b> 복사, <b>Ctrl + V</b> 붙여넣기.<br>먼저 <b>고르고</b>(끌기 · 두 번 딸깍 = 낱말 · 세 번 딸깍 = 한 줄) → 복사 → 붙일 곳을 누르고 → 붙여넣기!',
         thanks: '한 글자도 안 틀렸어요! 이제 손 안 아프겠다.'
       },
       {
@@ -475,6 +477,66 @@
       }
     ],
 
+    // 복붙 연습실: 단축키 도장에서 배운 복사·붙여넣기를 손에 익히는 과제. 할 때마다 글이 바뀐다 (js/desk.js 의 clip…)
+    clip: [
+      {
+        id: 'clip-1', drill: 'clipWord', desk: true, practice: true, role: '복붙 연습 과제', skill: '두 번 딸깍 = 낱말', student: '서진', seat: 5, face: '🧑‍🎓', faceBg: '#FFF3D6',
+        call: '안내문에서 준비물만 뽑아 적는데\n끌어서 고르면 자꾸 쉼표까지 같이 잡혀요!', time: 120,
+        hints: [{ text: '낱말 위를 <b>빠르게 두 번</b> 딸깍하면 그 낱말만 파랗게 골라져요(쉼표는 빼고!). 그다음 <b>Ctrl + C</b>.' },
+                { text: '빈칸 <b>____</b> 도 두 번 딸깍하면 골라져요. 고른 채로 <b>Ctrl + V</b> 하면 빈칸이 낱말로 바뀌어요.' }],
+        learn: '<b>두 번 딸깍</b> = 낱말 하나 고르기. 띄어쓰기·쉼표에서 끊겨요.<br>빈칸을 두 번 딸깍해 고른 채 붙여 넣으면 빈칸이 바뀌어요.',
+        thanks: '쉼표 없이 깔끔하게 옮겨졌어요!'
+      },
+      {
+        id: 'clip-2', drill: 'clipOnce', desk: true, practice: true, role: '복붙 연습 과제', skill: '한 번 복사 · 여러 번 붙이기', student: '가온', seat: 10, face: '👧', faceBg: '#E6F5EE',
+        call: '모둠 이름을 네 군데에 써야 해요.\n쓸 때마다 다시 복사하러 가야 하나요?', time: 100,
+        hints: [{ text: '복사한 글은 다른 걸 복사하기 전까지 계속 남아 있어요. <b>한 번 복사</b>하고 <b>Ctrl + V</b> 를 여러 번!' },
+                { text: '모둠 이름을 두 번 딸깍 → Ctrl + C. 그다음 빈칸마다 두 번 딸깍 → Ctrl + V.' }],
+        learn: '복사한 글은 <b>클립보드</b>에 남아요. 다른 걸 복사하기 전까지 <b>몇 번이든</b> 붙여 넣을 수 있어요.',
+        thanks: '한 번만 복사했는데 네 군데 다 들어갔어요!'
+      },
+      {
+        id: 'clip-3', drill: 'clipLine', desk: true, practice: true, role: '복붙 연습 과제', skill: '세 번 딸깍 = 한 줄', student: '다인', seat: 1, face: '👩‍🎓', faceBg: '#DCEBFA',
+        call: '수칙 문장 세 개를 옮겨야 하는데\n긴 문장을 끝까지 끌기가 너무 어려워요!', time: 130,
+        hints: [{ text: '문장 위를 <b>빠르게 세 번</b> 딸깍하면 그 줄이 통째로 골라져요. 끌지 않아도 돼요!' },
+                { text: '옮길 문장을 세 번 딸깍 → Ctrl + C → 메모장 빈칸 두 번 딸깍 → Ctrl + V.' }],
+        learn: '<b>세 번 딸깍</b> = 한 줄(문장) 통째로 고르기.<br>두 번은 낱말, 세 번은 줄!',
+        thanks: '긴 문장도 딸깍딸깍딸깍이면 끝이네요!'
+      },
+      {
+        id: 'clip-4', drill: 'clipCut', desk: true, practice: true, role: '복붙 연습 과제', skill: 'Ctrl+X 로 순서 바꾸기', student: '태오', seat: 6, face: '🧒', faceBg: '#FFE3EC',
+        call: '순서를 뒤죽박죽 적었어요.\n지우고 다시 치기 싫은데 방법 없어요?', time: 160,
+        hints: [{ text: '줄을 세 번 딸깍해 고르고 <b>Ctrl + X</b>(잘라 내기)! 원래 자리에서 빠져서, 붙인 곳으로 옮겨 가요.' },
+                { text: '맨 처음 할 일을 세 번 딸깍 → Ctrl + X → “1.” 옆 빈칸 두 번 딸깍 → Ctrl + V.' }],
+        learn: '<b>Ctrl + X</b> 잘라 내기 = 옮기기.<br>복사(C)는 원래 자리에 남고, 잘라 내기(X)는 원래 자리에서 빠져요.',
+        thanks: '다시 안 치고 순서만 쏙쏙 바꿨어요!'
+      },
+      {
+        id: 'clip-5', drill: 'clipCode', desk: true, practice: true, role: '복붙 연습 과제', skill: '코드·주소 옮기기', student: '나래', seat: 9, face: '👧', faceBg: '#ECE6FA',
+        call: '수업 참여 코드를 옮겨 적는데\n0이랑 O가 헷갈려서 자꾸 틀려요!', time: 120,
+        hints: [{ text: '코드·주소는 손으로 치지 말고 복사해요. 그런데 <b>- . /</b> 나 띄어쓰기가 있으면 두 번 딸깍은 중간에서 끊겨요. <b>세 번 딸깍</b>으로 줄 통째로!' },
+                { text: '코드 줄을 세 번 딸깍 → Ctrl + C → 빈칸 두 번 딸깍 → Ctrl + V.' }],
+        learn: '코드·주소·번호는 <b>복사해서 붙이면</b> 한 글자도 안 틀려요.<br>두 번 딸깍은 <b>- . / 띄어쓰기</b>에서 끊기니, 줄 통째로(세 번 딸깍) 골라요.',
+        thanks: '한 번에 들어갔어요! 0이랑 O 걱정 끝.'
+      },
+      {
+        id: 'clip-6', drill: 'clipForm', desk: true, practice: true, role: '복붙 연습 과제', skill: '골라 쓰기', student: '은호', seat: 3, face: '🧑', faceBg: '#FFF0C2',
+        call: '안내문을 보고 신청서를 채워야 해요.\n어디는 낱말, 어디는 문장 일부라 헷갈려요!', time: 160,
+        hints: [{ text: '낱말 하나면 <b>두 번 딸깍</b>, 줄 전체면 <b>세 번 딸깍</b>, 줄의 일부만이면 <b>끌어서</b> 골라요.' },
+                { text: '날짜와 문의할 분은 필요한 부분만 처음부터 끝까지 끌어요. 이름표와 괄호 속 글은 빼고요!' }],
+        learn: '낱말 → <b>두 번 딸깍</b> · 한 줄 → <b>세 번 딸깍</b> · 일부만 → <b>끌기</b>.<br>알맞은 방법을 고르면 빠르고 정확해요.',
+        thanks: '신청서 완성! 하나도 안 틀렸어요.'
+      },
+      {
+        id: 'clip-7', drill: 'clipRace', desk: true, practice: true, timed: true, role: '복붙 연습 과제', skill: '⏱ 시간 도전', student: '지민', seat: 11, face: '🧑‍🎓', faceBg: '#FFD9CF',
+        call: '복붙 달인 시험이래요!\n여섯 칸을 얼마나 빨리 채울 수 있을까요?', time: 150,
+        hints: [{ text: '낱말은 두 번, 문장·코드는 세 번 딸깍. 왼손은 Ctrl 위에 두고 C, V 를 번갈아!' },
+                { text: '고르기 → Ctrl + C → 빈칸 두 번 딸깍 → Ctrl + V. 이걸 여섯 번!' }],
+        learn: '고르기 → <b>Ctrl + C</b> → 붙일 곳 고르기 → <b>Ctrl + V</b>.<br>할 때마다 글이 바뀌어요. 다시 해서 최고 기록을 깨 봐요!',
+        thanks: '와, 진짜 빠르다! 복붙 달인 인정!'
+      }
+    ],
+
     // 종합 출동: 여러 구역에서 배운 것을 함께 써야 풀리는 복합 사건. 할 일 목록 대신 사건 수첩에 찾은 것이 쌓인다.
     rush: [
       {
@@ -558,7 +620,7 @@
                     { text: '메모장에서 <b>Win + →</b>, 브라우저에서 <b>Win + ←</b>. 제목 표시줄을 화면 끝까지 끌어도 돼요.' }] },
           { t: '제안 문장을 <b>복사</b>해 메모장에 <b>붙여넣기</b>', desk: (os) => !!os.wins.note && os.wins.note.text.includes('신호 시간을 30초로'),
             hints: [{ text: '자료의 제안 문장을 그대로 옮겨야 해요. 한 글자씩 치지 않아도 되는 방법은?' },
-                    { text: '문장을 끌어서 고르고 <b>Ctrl + C</b>, 메모장을 누르고 <b>Ctrl + V</b>.' }] },
+                    { text: '문장을 끌어서(또는 세 번 딸깍해) 고르고 <b>Ctrl + C</b>, 메모장을 누르고 <b>Ctrl + V</b>.' }] },
           { t: '<b>Ctrl + S</b> 로 저장하기', desk: (os) => !!os.wins.note && os.wins.note.text.includes('신호 시간을 30초로') && !os.wins.note.dirty,
             hints: [{ text: '메모장 제목 앞에 * 가 생겼어요. 무슨 뜻일까요?' }, { text: '메모장에서 <b>Ctrl + S</b>!' }] }
         ],
@@ -677,6 +739,40 @@
       { el: 'key-ControlLeft', say: '<b>Ctrl + X</b> — 잘라 내기.' }, { el: 'key-KeyX', say: '<b>X</b>!' },
       { el: 'side-usb', say: '왼쪽에서 <b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>.' }, { el: 'key-KeyV', say: '<b>V</b>!' }, { wait: 800, say: '' }]
   };
+  // 복붙 연습실 시범: 지금 옮길 것(src-next)을 고르고 → 복사(또는 잘라 내기) → 빈칸(dst-next)을 두 번 딸깍 → 붙여넣기.
+  // 글은 매번 바뀌어도 짚는 이름은 같다. talk: 방법이 과제마다 바뀌면 매번 말로 알려 준다. once: 한 번만 복사
+  const PICK = {
+    word: { act: 'dbl', say: '낱말 위를 빠르게 <b>두 번</b> 딸깍 — 낱말만 파랗게!' },
+    line: { act: 'triple', say: '줄 위를 빠르게 <b>세 번</b> 딸깍 — 한 줄 통째로!' },
+    drag: { act: 'drag', to: 'src-next-e', say: '필요한 부분만 처음부터 끝까지 <b>끌어서</b> 골라요.' },
+    cut: { act: 'triple', say: '옮길 줄을 <b>세 번</b> 딸깍해 통째로 골라요.' }
+  };
+  function clipFix(hows, o) {
+    o = o || {};
+    const out = [];
+    hows.forEach((how, i) => {
+      const p = PICK[how], first = i === 0;
+      if (!(o.once && !first)) {
+        out.push({ el: 'src-next', act: p.act, to: p.to, say: first || o.talk ? p.say : '', wait: 600 });
+        out.push({ el: 'key-ControlLeft', say: first ? (how === 'cut' ? '<b>Ctrl + X</b> — 잘라 내기(옮기기).' : '<b>Ctrl + C</b> — 복사.') : '', wait: 350 });
+        out.push({ el: how === 'cut' ? 'key-KeyX' : 'key-KeyC', say: '', wait: 500 });
+      }
+      out.push({ el: 'dst-next', act: 'dbl', say: first ? '빈칸 <b>____</b> 을 두 번 딸깍해 고르고' : o.once && i === 1 ? '복사한 글은 남아 있어요. 다음 빈칸도 두 번 딸깍!' : '', wait: 500 });
+      out.push({ el: 'key-ControlLeft', say: first ? '<b>Ctrl + V</b> — 붙여넣기!' : '', wait: 350 });
+      out.push({ el: 'key-KeyV', say: '', wait: 600 });
+    });
+    out.push({ wait: 800, say: '' });
+    return out;
+  }
+  Object.assign(FIXES, {
+    'clip-1': clipFix(['word', 'word', 'word', 'word']),
+    'clip-2': clipFix(['word', 'word', 'word', 'word'], { once: true }),
+    'clip-3': clipFix(['line', 'line', 'line']),
+    'clip-4': clipFix(['cut', 'cut', 'cut', 'cut']),
+    'clip-5': clipFix(['line', 'line', 'line']),
+    'clip-6': clipFix(['word', 'drag', 'line', 'drag'], { talk: true }),
+    'clip-7': clipFix(['word', 'word', 'word', 'line', 'line', 'line'])
+  });
   Object.values(MISSIONS).forEach(list => list.forEach(m => { if (FIXES[m.id]) m.fix = FIXES[m.id]; }));
 
   window.DATA = { ZONES, MISSIONS };

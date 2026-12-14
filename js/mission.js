@@ -25,7 +25,7 @@
 
   const isTrain = (m) => !!m.drill && !m.desk; // 훈련소 훈련만 '훈련', 창·파일실은 화면 속 '출동'
   // 종합 출동의 복합 사건: steps(사건 수첩)가 있고, then 이 있으면 본체 쪽을 고친 뒤 화면 속(창·단축키)으로 이어진다
-  const kindOf = (m) => isTrain(m) ? '훈련' : m.steps ? '사건' : '출동';
+  const kindOf = (m) => isTrain(m) ? '훈련' : m.practice ? '과제' : m.steps ? '사건' : '출동';
   function start(zone, mission, idx, endCb) {
     onEnd = endCb;
     if (window.TRAIN) window.TRAIN.stop();
@@ -43,7 +43,7 @@
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     $('#t-tell').classList.remove('pulse-btn');
     $('#os-netfly').classList.remove('on');
-    $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : '🧰 수리 맡기기';
+    $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : mission.practice ? '👀 시범 보기' : '🧰 수리 맡기기';
     $('#m-looks-h').textContent = '🔍 살펴본 것';
     // 호출 카드
     $('#m-where').textContent = `${zone.icon} ${zone.name} · ${kindOf(mission)} ${idx + 1}`;
@@ -250,7 +250,12 @@
         const fire = (t, type, x, y, extra) => t.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, Object.assign({ bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1, isPrimary: true }, extra)));
         await tap();
         if (s.act === 'right') { fire(e, 'pointerdown', cx, cy, { button: 2 }); fire(e, 'contextmenu', cx, cy, { button: 2 }); }
-        else if (s.act === 'dbl') { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); await wait(130); await tap(); const e2 = q() || e; fire(e2, 'pointerdown', cx, cy); fire(e2, 'pointerup', cx, cy); }
+        else if (s.act === 'dbl' || s.act === 'triple') {
+          // 누르기는 쉬지 않고 이어서 보낸다 (안 보이는 탭에서 타이머가 늦어져도 두 번·세 번 딸깍으로 세어지게), 손 모양은 그다음에 따라 움직인다
+          const n = s.act === 'dbl' ? 2 : 3;
+          for (let k = 0; k < n; k++) { const e2 = q() || e; fire(e2, 'pointerdown', cx, cy); fire(e2, 'pointerup', cx, cy); }
+          for (let k = 1; k < n; k++) { await wait(90); await tap(); }
+        }
         else if (s.act === 'drag') {
           const st = $('#stage').getBoundingClientRect(), sc = st.width / 1280, h = $('#m-hand'), p0 = stageXY(e);
           const tg = s.to && document.querySelector(`#drill-screen [data-k="${s.to}"]`), tb = tg && tg.getBoundingClientRect();
@@ -309,7 +314,8 @@
     if (M !== mine || M.done) return;
     $('#m-hand').style.display = 'none';
     const solved = M.drill ? M.demoSolved : M.m.win(M.st, SIM.derive(M.st));
-    $('#m-demo-say').innerHTML = solved ? '✅ 이렇게 고쳐요! 이제 직접 해 볼까요?' : '이렇게 고쳐요! 이제 직접 해 볼까요?';
+    const how = M.m.practice ? '이렇게 해요!' : '이렇게 고쳐요!';
+    $('#m-demo-say').innerHTML = (solved ? '✅ ' : '') + how + ' 이제 직접 해 볼까요?';
     if (solved) window.SND.play('success');
     $('#m-demo-end').style.display = 'flex';
   }
@@ -319,7 +325,7 @@
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     if (retry) { start(z, m, i, cb); M.watched = true; toast('본 대로 직접 해 봐요!'); return; }
     M.demo = false; M.gaveUp = true;
-    finish(false, '수리 기사님이 고치는 걸 봤죠? 다음엔 직접 해 봐요!');
+    finish(false, M.m.practice ? '시범을 봤죠? 다음엔 직접 해 봐요!' : '수리 기사님이 고치는 걸 봤죠? 다음엔 직접 해 봐요!');
   }
 
   /* ---------------- 인터넷 상황실 ---------------- */
