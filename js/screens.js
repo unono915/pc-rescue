@@ -34,8 +34,6 @@
   const ZPOS = { train: [186, 186], power: [186, 124], connect: [186, 62], net: [186, 0], window: [124, 186], keys: [62, 186], clip: [0, 186], rush: [0, 0] };
   const MAP_O = { ox: 640, oy: 168, k: 2.6 };
   const ROUTE = { hw: ['train', 'power', 'connect', 'net', 'rush'], pc: ['train', 'window', 'keys', 'clip', 'rush'] };
-  // 길 표지판(지도 안쪽, 길 이름)이 놓일 땅 위치
-  const SIGNS = { hw: [90, 15], pc: [15, 90] };
   function road(svg, o, A, B, col, w) {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w, ny = dx / L * w, ex = dx / L * w, ey = dy / L * w;
     poly(svg, [P(o, A[0] + nx - ex, A[1] + ny - ey, 0), P(o, B[0] + nx + ex, B[1] + ny + ey, 0), P(o, B[0] - nx + ex, B[1] - ny + ey, 0), P(o, A[0] - nx - ex, A[1] - ny - ey, 0)], col);
@@ -84,14 +82,14 @@
       if (!z.ready) gr.setAttribute('opacity', '.6');
       gr.addEventListener('click', () => onPick(z.id));
     });
-    zones.forEach((z) => { const [x, y] = ZPOS[z.id]; labels.push({ z, pos: P(o, x, y, 34) }); });
-    plant(svg, o, 214, 40); plant(svg, o, 40, 214); plant(svg, o, -18, 60);
+    zones.forEach((z) => { const [x, y] = ZPOS[z.id]; labels.push({ z, pos: P(o, x, y, 30) }); });
+    plant(svg, o, -18, 60);
     // 대원
     const cur = ZPOS[selected] || ZPOS.train;
     const pg = g(svg, { class: 'float' });
     person(pg, o, cur[0] + 16, cur[1] + 18, '#FF7A6B');
-    const signs = Object.keys(SIGNS).map(k => ({ road: k, pos: P(o, SIGNS[k][0], SIGNS[k][1], 0) }));
-    signs.push({ road: 'start', pos: P(o, ZPOS.train[0] + 30, ZPOS.train[1] + 30, 0) }); // 출발 표시: 훈련소 바로 아래
+    // 길 이름판은 섬 옆면(오른쪽 = 하드웨어 길, 왼쪽 = PC 다루기 길), 출발 표시는 훈련소 바로 아래
+    const signs = [{ road: 'hw', pos: P(o, 210, 40, -13) }, { road: 'pc', pos: P(o, 40, 210, -13) }, { road: 'start', pos: P(o, 214, 214, 0) }];
     return { labels, signs };
   }
 

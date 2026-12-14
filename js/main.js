@@ -76,49 +76,100 @@
     return `<div class="road-tag ${z.road}">${r.icon} ${r.name} · ${on.indexOf(z) + 1}/${on.length}</div>`;
   }
   /* ---------- 지도 ---------- */
-  let selected = 'train';
+  // 지도에는 번호 + 짧은 이름만, 자세한 것은 오른쪽 길 안내판에 (지도 ↔ 목록은 서로 이어져 표시된다)
+  const cleared = (id) => (MISSIONS[id] || []).filter(m => starsOf(m.id) > 0).length;
+  const allDone = (id) => cleared(id) >= (MISSIONS[id] || []).length;
+  const zOf = (id) => ZONES.find(x => x.id === id);
+  const order = (road) => ZONES.filter(x => x.road === road).map(x => x.id);
+  const numOf = (z) => z.road === 'base' ? '🚩' : z.road === 'end' ? (rushOpen() ? '🏁' : '🔒') : order(z.road).indexOf(z.id) + 1;
+  const ROAD_COL = { hw: '#E3A55A', pc: '#9A88D6' };
+  const numCol = (z) => ROAD_COL[z.road] || (z.road === 'end' && !rushOpen() ? '#B9B3C9' : '#FF7A6B');
+  let lastRoad = null; // 이번에 마지막으로 들어간 길 (기록에는 남기지 않는다)
+  /* 다음에 할 곳 하나: 훈련소를 아직 하나도 안 했으면 훈련소 → 하던 길에서 안 푼 출동이 남은 첫 구역 → 다른 길 → 종합 출동 */
+  function nextZone() {
+    if (cleared('train') === 0) return 'train';
+    const roads = lastRoad === 'pc' ? ['pc', 'hw'] : ['hw', 'pc'];
+    for (const r of roads) { const id = order(r).find(x => !allDone(x)); if (id) return id; }
+    if (rushOpen() && !allDone('rush')) return 'rush';
+    return null;
+  }
+  let selected = null;
   function goMap() {
     show('scr-map');
     $('#map-rank').textContent = rank();
     $('#map-stars').textContent = `⭐ ${totalStars()} / ${totalMax()}`;
+    if (!selected) selected = nextZone() || 'train';
     drawMap();
   }
+  // 지도 그림을 안내판 왼쪽 빈자리에 맞춰 줄이고 가운데에 둔다 (세계 좌표 → 무대 좌표)
+  function mapFit() {
+    const W = window.STAGE.W, availW = W - 24 - 340 - 12, top = 70, availH = 800 - top - 6;
+    const s = Math.min(1, (availW - 20) / 1060, availH / 730);
+    return { s, tx: availW / 2 - 640 * s, ty: top - 55 * s + (availH - 730 * s) / 2 };
+  }
+  const zoneStat = (z) => z.id === 'rush' && !rushOpen() ? `🔒 ${solvedOutside()}/${RUSH_NEED} 해결`
+    : allDone(z.id) ? `✓ ⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}` : `⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}`;
   function drawMap() {
-    const { labels, signs } = window.SCREENS.drawMap($('#svg-map'), ZONES, save, selected, pickZone);
+    if (!selected) selected = 'train';
+    const svg = $('#svg-map'), F = mapFit(), rec = nextZone();
+    const { labels, signs } = window.SCREENS.drawMap(svg, ZONES, save, selected, pickZone);
+    svg.style.transform = `translate(${F.tx}px,${F.ty}px) scale(${F.s})`;
+    const at = (p) => [p[0] * F.s + F.tx, p[1] * F.s + F.ty];
     const box = $('#map-labels'); box.innerHTML = '';
+    const pills = {}, rows = {};
+    const hl = (id, v) => { if (pills[id]) pills[id].classList.toggle('on', v); if (rows[id]) rows[id].classList.toggle('on', v); };
     signs.forEach(({ road, pos }) => {
-      const r = ROADS[road], d = document.createElement('div');
-      d.className = 'road-sign ' + road;
-      d.style.left = pos[0] + 'px'; d.style.top = pos[1] + 'px';
-      d.innerHTML = r ? `${r.icon} ${r.name}<small>${r.sub}</small>` : '🚩 출발! 위로 올라가요';
+      const r = ROADS[road], d = document.createElement('div'), [x, y] = at(pos);
+      d.className = r ? 'road-plate ' + road : 'road-start';
+      d.style.left = x + 'px'; d.style.top = y + 'px';
+      d.textContent = r ? `${r.icon} ${r.name}` : '🚩 출발';
       box.appendChild(d);
     });
     labels.forEach(({ z, pos }) => {
-      const d = document.createElement('div');
-      d.className = 'lbl road-' + z.road + (z.ready ? '' : ' lock') + (z.id === selected ? ' sel' : '');
-      d.style.left = pos[0] + 'px'; d.style.top = pos[1] + 'px';
-      const st = z.ready && (z.id !== 'rush' || rushOpen()) ? `⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}` : '🔒';
-      d.innerHTML = `${z.icon} ${z.name} <span style="font-size:14px">${st}</span><small>${z.sub}</small>`;
+      const d = document.createElement('button'), [x, y] = at(pos), lock = z.id === 'rush' && !rushOpen();
+      d.className = 'pill' + (lock ? ' lock' : '') + (z.id === selected ? ' sel' : '') + (z.id === rec ? ' rec' : '');
+      d.style.left = x + 'px'; d.style.top = y + 'px';
+      const dot = lock ? '' : `<i class="dot ${allDone(z.id) ? 'full' : cleared(z.id) > 0 ? 'half' : ''}"></i>`;
+      d.innerHTML = `<b class="n" style="background:${numCol(z)}">${numOf(z)}</b>${z.icon} ${z.name}${dot}${z.id === rec && z.id !== selected ? '<span class="next">다음!</span>' : ''}`;
+      d.title = `${z.name} · ${zoneStat(z)}`;
       d.addEventListener('click', () => pickZone(z.id));
-      box.appendChild(d);
+      d.addEventListener('mouseenter', () => hl(z.id, true)); d.addEventListener('mouseleave', () => hl(z.id, false));
+      pills[z.id] = d; box.appendChild(d);
     });
-    const z = ZONES.find(x => x.id === selected);
-    const card = $('#zone-card');
-    if (z.id === 'rush' && !rushOpen()) {
-      card.innerHTML = `${roadTag(z)}<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
-        <div class="foot"><span style="font-size:18px">🔒 <span class="muted">다른 구역 출동 해결 ${solvedOutside()}/${RUSH_NEED}</span></span>
-        <button class="btn coral small" id="zone-go">살펴보기</button></div>`;
-      $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone('rush'); });
-    } else if (z.ready) {
-      const n = MISSIONS[z.id].length, cleared = MISSIONS[z.id].filter(m => starsOf(m.id) > 0).length;
-      card.innerHTML = `${roadTag(z)}<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
-        <div class="foot"><span style="font-size:18px">⭐ ${zoneStars(z.id)} / ${zoneMax(z.id)} <span class="muted">${kindOf(MISSIONS[z.id][0])} ${cleared}/${n}</span></span>
-        <button class="btn coral small" id="zone-go">들어가기</button></div>`;
-      $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
-    } else {
-      card.innerHTML = `${roadTag(z)}<div class="title h">${z.icon} ${z.name}</div><p>${z.sub} — 다음 업데이트에서 열려요.<br>지금은 ${ZONES.filter(x => x.ready).map(x => x.icon + ' ' + x.name).join(', ')}에 갈 수 있어요.</p>`;
-    }
+    svg.querySelectorAll('[data-zone]').forEach(gz => {
+      const id = gz.getAttribute('data-zone');
+      gz.addEventListener('mouseenter', () => hl(id, true)); gz.addEventListener('mouseleave', () => hl(id, false));
+    });
+    // 오른쪽 길 안내판
+    const guide = $('#map-guide');
+    guide.innerHTML = '<div class="title gh">🗺️ 길 안내</div><div class="gs">아래 🚩 출발에서 위로 올라가요. 어느 길부터 가도 돼요.</div>';
+    const row = (z) => {
+      const r = document.createElement('button'), lock = z.id === 'rush' && !rushOpen();
+      r.className = 'grow' + (z.id === selected ? ' sel' : '') + (lock ? ' lock' : '');
+      r.innerHTML = `<b class="n" style="background:${numCol(z)}">${numOf(z)}</b>${z.icon} ${z.name}${z.id === rec ? ' <span class="tg">다음!</span>' : ''}<span class="s${allDone(z.id) ? ' ok' : ''}">${zoneStat(z)}</span>`;
+      r.addEventListener('click', () => pickZone(z.id));
+      r.addEventListener('mouseenter', () => hl(z.id, true)); r.addEventListener('mouseleave', () => hl(z.id, false));
+      rows[z.id] = r; return r;
+    };
+    const grp = (cls, head) => { const g = document.createElement('div'); g.className = 'grp ' + cls; if (head) g.innerHTML = head; guide.appendChild(g); return g; };
+    ZONES.filter(z => z.road === 'base').forEach(z => grp('').appendChild(row(z)));
+    Object.keys(ROADS).forEach(k => {
+      const r = ROADS[k], g = grp(k, `<span class="gt">${r.icon} ${r.name}<small>${r.short}</small></span>`);
+      ZONES.filter(z => z.road === k).forEach(z => g.appendChild(row(z)));
+    });
+    ZONES.filter(z => z.road === 'end').forEach(z => grp('').appendChild(row(z)));
+    // 고른 구역 자세히
+    const z = zOf(selected), lock = z.id === 'rush' && !rushOpen(), n = MISSIONS[z.id].length;
+    const pct = Math.round(zoneStars(z.id) / Math.max(1, zoneMax(z.id)) * 100);
+    const det = document.createElement('div'); det.className = 'gsel';
+    det.innerHTML = `${roadTag(z)}<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
+      <div class="muted gsub">${lock ? `다른 구역 출동 ${solvedOutside()}/${RUSH_NEED} 해결하면 열려요` : `${kindOf(MISSIONS[z.id][0])} ${cleared(z.id)}/${n} 해결`}</div>
+      <div class="foot"><span class="st">⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}</span><span class="bar"><i style="width:${pct}%"></i></span>
+      <button class="btn coral small" id="zone-go">${lock ? '살펴보기' : '들어가기'}</button></div>`;
+    guide.appendChild(det);
+    $('#zone-go').addEventListener('click', () => { window.SND.play('click'); goZone(z.id); });
   }
+  window.addEventListener('resize', () => { if ($('#scr-map').classList.contains('on')) drawMap(); });
   function pickZone(id) {
     if (selected === id) { const z = ZONES.find(x => x.id === id); if (z.ready) { goZone(id); return; } }
     selected = id; window.SND.play('click'); drawMap();
@@ -132,6 +183,7 @@
   let curZone = 'power';
   function goZone(id) {
     curZone = id;
+    const zr = zOf(id).road; if (ROADS[zr]) lastRoad = zr;
     show('scr-zone');
     window.SCREENS.drawZoneBg($('#svg-zone'));
     const z = ZONES.find(x => x.id === id);

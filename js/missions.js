@@ -10,8 +10,8 @@
 
   /* 지도의 두 갈래 길: 아래 훈련소에서 출발해 하드웨어 길(오른쪽)과 PC 다루기 길(왼쪽)로 올라가고, 맨 위 종합 출동에서 만난다 */
   const ROADS = {
-    hw: { name: '하드웨어 길', icon: '🔧', sub: '컴퓨터 기계 살피기: 전원, 선 연결, 인터넷 연결', color: '#F7D9AE', arrow: '#E3A55A', tint: '#FFF4E2' },
-    pc: { name: 'PC 다루기 길', icon: '🖥️', sub: '화면 속 다루기: 창과 파일, 단축키, 복붙', color: '#D6CCF2', arrow: '#9A88D6', tint: '#F3EFFF' }
+    hw: { name: '하드웨어 길', icon: '🔧', short: '컴퓨터 기계 살피기', sub: '컴퓨터 기계 살피기: 전원, 선 연결, 인터넷 연결', color: '#F7D9AE', arrow: '#E3A55A', tint: '#FFF4E2' },
+    pc: { name: 'PC 다루기 길', icon: '🖥️', short: '화면 속 다루기', sub: '화면 속 다루기: 창과 파일, 단축키, 복붙', color: '#D6CCF2', arrow: '#9A88D6', tint: '#F3EFFF' }
   };
 
   const ZONES = [
