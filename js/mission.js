@@ -211,7 +211,7 @@
   // 처음 상태로 되돌린 뒤 손가락이 실제 단추·선을 움직이며 한 단계씩 보여 준다
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   function stageXY(elm) {
-    const r = $('#stage').getBoundingClientRect(), sc = r.width / 1280, b = elm.getBoundingClientRect();
+    const r = $('#stage').getBoundingClientRect(), sc = r.height / 800, b = elm.getBoundingClientRect();
     return [(b.left + b.width / 2 - r.left) / sc, (b.top + b.height / 2 - r.top) / sc];
   }
   async function handTo(p) {
@@ -257,7 +257,7 @@
           for (let k = 1; k < n; k++) { await wait(90); await tap(); }
         }
         else if (s.act === 'drag') {
-          const st = $('#stage').getBoundingClientRect(), sc = st.width / 1280, h = $('#m-hand'), p0 = stageXY(e);
+          const st = $('#stage').getBoundingClientRect(), sc = st.height / 800, h = $('#m-hand'), p0 = stageXY(e);
           const tg = s.to && document.querySelector(`#drill-screen [data-k="${s.to}"]`), tb = tg && tg.getBoundingClientRect();
           const by = tb ? [(tb.left + tb.width / 2 - cx) / sc, (tb.top + tb.height / 2 - cy) / sc] : s.by;
           fire(e, 'pointerdown', cx, cy); h.style.transition = 'none'; h.classList.add('grab');
@@ -562,10 +562,10 @@
   }
   function showTip(e, text) {
     const tip = $('#m-tip');
-    const r = $('#stage').getBoundingClientRect(), sc = r.width / 1280;
+    const r = $('#stage').getBoundingClientRect(), sc = r.height / 800;
     tip.textContent = text; tip.style.display = 'block';
     const x = (e.clientX - r.left) / sc, w = tip.offsetWidth;
-    tip.style.left = (x + 16 + w > 1270 ? x - w - 12 : x + 16) + 'px'; tip.style.top = ((e.clientY - r.top) / sc + 14) + 'px';
+    tip.style.left = (x + 16 + w > window.STAGE.W - 10 ? x - w - 12 : x + 16) + 'px'; tip.style.top = ((e.clientY - r.top) / sc + 14) + 'px';
   }
 
   /* ---------------- 입력 ---------------- */
@@ -595,7 +595,7 @@
       if (id === 'pcPower') {
         const p = svgPoint(e);
         M.hold = { t: performance.now() };
-        const h = $('#m-hold'); h.style.left = p.x + 'px'; h.style.top = (p.y - 46) + 'px';
+        const h = $('#m-hold'); h.style.left = (p.x + window.STAGE.sh) + 'px'; h.style.top = (p.y - 46) + 'px';
         $('#m-hold-fg').style.strokeDashoffset = '163.4';
         setTimeout(() => { if (M && M.hold) h.style.display = 'flex'; }, 250);
         s.setPointerCapture(e.pointerId);

@@ -30,33 +30,41 @@
     });
   }
 
-  // 지도: zones 위치
-  // 길 순서: 훈련소 → 전원실 → 연결실 → 창·파일실 → 단축키 도장 → 인터넷 상황실 → 종합 출동
-  const ZPOS = { train: [30, 40], power: [100, 40], connect: [170, 40], window: [170, 110], keys: [100, 110], net: [30, 110], clip: [30, 165], rush: [100, 165] };
-  const MAP_O = { ox: 660, oy: 180, k: 3.1 };
+  // 지도: 네모난 섬의 위 꼭짓점이 훈련소(출발), 오른쪽 변이 하드웨어 길, 왼쪽 변이 PC 다루기 길, 아래 꼭짓점이 종합 출동
+  const ZPOS = { train: [0, 0], power: [62, 0], connect: [124, 0], net: [186, 0], window: [0, 62], keys: [0, 124], clip: [0, 186], rush: [186, 186] };
+  const MAP_O = { ox: 640, oy: 168, k: 2.6 };
+  const ROUTE = { hw: ['train', 'power', 'connect', 'net', 'rush'], pc: ['train', 'window', 'keys', 'clip', 'rush'] };
+  // 길 표지판(지도 안쪽, 길 이름)이 놓일 땅 위치
+  const SIGNS = { hw: [128, 58], pc: [58, 128] };
+  function road(svg, o, A, B, col, w) {
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w, ny = dx / L * w, ex = dx / L * w, ey = dy / L * w;
+    poly(svg, [P(o, A[0] + nx - ex, A[1] + ny - ey, 0), P(o, B[0] + nx + ex, B[1] + ny + ey, 0), P(o, B[0] - nx + ex, B[1] - ny + ey, 0), P(o, A[0] - nx - ex, A[1] - ny - ey, 0)], col);
+  }
   function drawMap(svg, zones, progress, selected, onPick) {
     clear(svg);
-    const o = MAP_O;
-    island(svg, o, -10, -10, 220, 200, '#F4EEE6');
-    const path = [[30, 40], [100, 40], [170, 40], [170, 110], [100, 110], [30, 110], [30, 165], [100, 165]];
-    for (let i = 0; i < path.length - 1; i++) {
-      const [a, b] = path[i], [c, d] = path[i + 1];
-      const x = Math.min(a, c) - 5, y = Math.min(b, d) - 5, X = Math.max(a, c) + 5, Y = Math.max(b, d) + 5;
-      poly(svg, [P(o, x, y, 0), P(o, X, y, 0), P(o, X, Y, 0), P(o, x, Y, 0)], '#E9DFD2');
-    }
+    const o = MAP_O, R = window.DATA.ROADS;
+    island(svg, o, -24, -24, 234, 234, '#F4EEE6');
+    // 길: 갈래마다 색이 다르다
+    Object.keys(ROUTE).forEach(k => {
+      const ids = ROUTE[k];
+      for (let i = 0; i < ids.length - 1; i++) road(svg, o, ZPOS[ids[i]], ZPOS[ids[i + 1]], R[k].color, 7);
+    });
+    // 섬 가운데 장식
+    plant(svg, o, 93, 93); plant(svg, o, 80, 108); plant(svg, o, 108, 80);
     // 장식은 구역 가운데(x, y)를 기준으로 그린다
     const draws = {
-      train: (gr) => { box(gr, o, 20, 32, 4, 14, 18, 6, '#FFFFFF'); box(gr, o, 20, 32, 10, 14, 9, 2, '#BCD9F2'); },
-      power: (gr) => { box(gr, o, 92, 34, 4, 16, 12, 8, '#FFFFFF'); const [a, b] = P(o, 100, 40, 12); el(gr, 'circle', { cx: a, cy: b, r: o.k * 3.2, fill: '#FF7A6B' }); },
-      connect: (gr) => { box(gr, o, 162, 30, 4, 12, 20, 18, '#E9E6F2'); box(gr, o, 174, 36, 4, 6, 3, 2, '#5B9BD5'); },
+      train: (gr, x, y) => { box(gr, o, x - 10, y - 8, 4, 14, 18, 6, '#FFFFFF'); box(gr, o, x - 10, y - 8, 10, 14, 9, 2, '#BCD9F2'); },
+      power: (gr, x, y) => { box(gr, o, x - 8, y - 6, 4, 16, 12, 8, '#FFFFFF'); const [a, b] = P(o, x, y, 12); el(gr, 'circle', { cx: a, cy: b, r: o.k * 3.2, fill: '#FF7A6B' }); },
+      connect: (gr, x, y) => { box(gr, o, x - 8, y - 10, 4, 12, 20, 18, '#E9E6F2'); box(gr, o, x + 4, y - 4, 4, 6, 3, 2, '#5B9BD5'); },
       net: (gr, x, y) => { box(gr, o, x - 8, y - 6, 4, 16, 10, 5, '#FFFFFF'); box(gr, o, x - 6, y - 4, 9, 2, 2, 12, '#9C92B5'); box(gr, o, x + 4, y - 4, 9, 2, 2, 12, '#9C92B5'); },
       window: (gr, x, y) => { box(gr, o, x - 8, y - 8, 4, 14, 2, 12, '#FFFFFF'); box(gr, o, x - 4, y - 4, 4, 14, 2, 12, '#BCD9F2'); },
       keys: (gr, x, y) => { for (let i = 0; i < 3; i++) box(gr, o, x - 10 + i * 7, y - 4, 4, 6, 6, 4, '#FFFFFF'); },
       clip: (gr, x, y) => { box(gr, o, x - 9, y - 7, 4, 10, 13, 2, '#FFFFFF'); box(gr, o, x + 1, y - 3, 6, 10, 13, 2, '#BCD9F2'); box(gr, o, x - 6, y - 11, 6, 6, 3, 2, '#C9A27A'); },
-      rush: (gr) => { box(gr, o, 92, 158, 4, 16, 14, 10, '#FF7A6B'); box(gr, o, 96, 161, 14, 8, 8, 6, '#FFFFFF'); }
+      rush: (gr, x, y) => { box(gr, o, x - 8, y - 7, 4, 16, 14, 10, '#FF7A6B'); box(gr, o, x - 4, y - 4, 14, 8, 8, 6, '#FFFFFF'); }
     };
     const labels = [];
-    zones.forEach((z) => {
+    // 뒤(위)에 있는 구역부터 그려야 겹칠 때 자연스럽다
+    zones.slice().sort((p, q) => (ZPOS[p.id][0] + ZPOS[p.id][1]) - (ZPOS[q.id][0] + ZPOS[q.id][1])).forEach((z) => {
       const [x, y] = ZPOS[z.id];
       const gr = g(svg, { class: 'zone-hot', 'data-zone': z.id });
       shadow(gr, o, x - 16, y - 14, 32, 28, 22, 0.08);
@@ -64,14 +72,15 @@
       draws[z.id](gr, x, y);
       if (!z.ready) gr.setAttribute('opacity', '.6');
       gr.addEventListener('click', () => onPick(z.id));
-      labels.push({ z, pos: P(o, x, y, 34) });
     });
-    plant(svg, o, 200, 170); plant(svg, o, -2, 180);
+    zones.forEach((z) => { const [x, y] = ZPOS[z.id]; labels.push({ z, pos: P(o, x, y, 34) }); });
+    plant(svg, o, 214, 40); plant(svg, o, 40, 214); plant(svg, o, -18, 60);
     // 대원
-    const cur = ZPOS[selected] || ZPOS.power;
+    const cur = ZPOS[selected] || ZPOS.train;
     const pg = g(svg, { class: 'float' });
     person(pg, o, cur[0] + 16, cur[1] + 18, '#FF7A6B');
-    return labels;
+    const signs = Object.keys(SIGNS).map(k => ({ road: k, pos: P(o, SIGNS[k][0], SIGNS[k][1], 0) }));
+    return { labels, signs };
   }
 
   function drawZoneBg(svg) {

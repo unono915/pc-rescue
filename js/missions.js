@@ -8,22 +8,28 @@
 (function () {
   'use strict';
 
+  /* 지도의 두 갈래 길: 훈련소에서 출발해 하드웨어 길과 PC 다루기 길로 나뉘고, 종합 출동에서 만난다 */
+  const ROADS = {
+    hw: { name: '하드웨어 길', icon: '🔧', sub: '컴퓨터 기계 살피기: 전원, 선 연결, 인터넷 연결', color: '#F7D9AE', tint: '#FFF4E2' },
+    pc: { name: 'PC 다루기 길', icon: '🖥️', sub: '화면 속 다루기: 창과 파일, 단축키, 복붙', color: '#D6CCF2', tint: '#F3EFFF' }
+  };
+
   const ZONES = [
-    { id: 'train', name: '훈련소', icon: '🎯', sub: '마우스·키보드', color: '#FFD9CF', ready: true,
+    { id: 'train', road: 'base', name: '훈련소', icon: '🎯', sub: '마우스·키보드', color: '#FFD9CF', ready: true,
       desc: '출동 전 기초 훈련! 왼쪽·오른쪽 클릭, 더블클릭, 끌기, 휠, 그리고 키보드를 직접 써 봐요.' },
-    { id: 'power', name: '전원실', icon: '⚡', sub: '켜기·끄기', color: '#FFF0C2', ready: true,
+    { id: 'power', road: 'hw', name: '전원실', icon: '⚡', sub: '켜기·끄기', color: '#FFF0C2', ready: true,
       desc: '본체와 모니터, 멀티탭. 불빛을 살펴보고 알맞은 버튼을 눌러요.' },
-    { id: 'connect', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
+    { id: 'connect', road: 'hw', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
       desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
-    { id: 'window', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
-      desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원, 창 분할을 마우스로 직접 해요.' },
-    { id: 'keys', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: true,
-      desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처, 창 분할! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
-    { id: 'net', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
+    { id: 'net', road: 'hw', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
       desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
-    { id: 'clip', name: '복붙 연습실', icon: '📋', sub: '복사·붙여넣기 숙달', color: '#FFF3D6', ready: true,
+    { id: 'window', road: 'pc', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
+      desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원, 창 분할을 마우스로 직접 해요.' },
+    { id: 'keys', road: 'pc', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: true,
+      desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처, 창 분할! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
+    { id: 'clip', road: 'pc', name: '복붙 연습실', icon: '📋', sub: '복사·붙여넣기 숙달', color: '#FFF3D6', ready: true,
       desc: '복사·붙여넣기를 손에 익혀요! 두 번 딸깍은 낱말, 세 번 딸깍은 한 줄, 끌기는 원하는 만큼. 고르고 Ctrl + C · X · V. 할 때마다 글이 바뀌니 여러 번 연습해요.' },
-    { id: 'rush', name: '종합 출동', icon: '🚨', sub: '복합 사건', color: '#FFC9C0', ready: true,
+    { id: 'rush', road: 'end', name: '종합 출동', icon: '🚨', sub: '복합 사건', color: '#FFC9C0', ready: true,
       desc: '친구는 “고장났어요!” 한마디뿐인데, 문제는 하나가 아니에요. 할 일 목록 없이 직접 살펴보고, 본체·선부터 화면 속 일까지 배운 것을 모두 써서 해결해요.' }
   ];
 
@@ -775,5 +781,5 @@
   });
   Object.values(MISSIONS).forEach(list => list.forEach(m => { if (FIXES[m.id]) m.fix = FIXES[m.id]; }));
 
-  window.DATA = { ZONES, MISSIONS };
+  window.DATA = { ROADS, ZONES, MISSIONS };
 })();
