@@ -460,3 +460,4 @@ button{font:inherit;color:inherit}
 .road-tag{display:inline-block;font-family:var(--font-title);font-size:14px;padding:3px 10px;border-radius:9px;margin-bottom:6px;background:#F3F0FA;color:var(--ink2)}
 .road-tag.hw{background:#FFF0D9;color:#9A6420}.road-tag.pc{background:#ECE6FF;color:#5E4FA0}
 .road-tag.base{background:#FFE8E3;color:#B5503F}.road-tag.end{background:#FFE1DC;color:#B5503F}
+.road-sign.start{background:#FF7A6B;border-color:#fff;color:#fff;font-size:17px;padding:6px 14px}

@@ -90,7 +90,7 @@
       const r = ROADS[road], d = document.createElement('div');
       d.className = 'road-sign ' + road;
       d.style.left = pos[0] + 'px'; d.style.top = pos[1] + 'px';
-      d.innerHTML = `${r.icon} ${r.name}<small>${r.sub}</small>`;
+      d.innerHTML = r ? `${r.icon} ${r.name}<small>${r.sub}</small>` : '🚩 출발! 위로 올라가요';
       box.appendChild(d);
     });
     labels.forEach(({ z, pos }) => {

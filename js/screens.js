@@ -30,15 +30,25 @@
     });
   }
 
-  // 지도: 네모난 섬의 위 꼭짓점이 훈련소(출발), 오른쪽 변이 하드웨어 길, 왼쪽 변이 PC 다루기 길, 아래 꼭짓점이 종합 출동
-  const ZPOS = { train: [0, 0], power: [62, 0], connect: [124, 0], net: [186, 0], window: [0, 62], keys: [0, 124], clip: [0, 186], rush: [186, 186] };
+  // 지도: 아래 꼭짓점 훈련소에서 출발해 위로 올라간다. 오른쪽으로 오르면 하드웨어 길, 왼쪽으로 오르면 PC 다루기 길, 두 길은 위 꼭짓점 종합 출동에서 만난다
+  const ZPOS = { train: [186, 186], power: [186, 124], connect: [186, 62], net: [186, 0], window: [124, 186], keys: [62, 186], clip: [0, 186], rush: [0, 0] };
   const MAP_O = { ox: 640, oy: 168, k: 2.6 };
   const ROUTE = { hw: ['train', 'power', 'connect', 'net', 'rush'], pc: ['train', 'window', 'keys', 'clip', 'rush'] };
   // 길 표지판(지도 안쪽, 길 이름)이 놓일 땅 위치
-  const SIGNS = { hw: [128, 58], pc: [58, 128] };
+  const SIGNS = { hw: [90, 15], pc: [15, 90] };
   function road(svg, o, A, B, col, w) {
     const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * w, ny = dx / L * w, ex = dx / L * w, ey = dy / L * w;
     poly(svg, [P(o, A[0] + nx - ex, A[1] + ny - ey, 0), P(o, B[0] + nx + ex, B[1] + ny + ey, 0), P(o, B[0] - nx + ex, B[1] - ny + ey, 0), P(o, A[0] - nx - ex, A[1] - ny - ey, 0)], col);
+  }
+  // 길 위에 가는 쪽을 가리키는 화살표(땅에 그린 꺾쇠). 긴 길일수록 여러 개
+  function arrows(svg, o, A, B, col) {
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, vx = -uy, vy = ux;
+    const n = Math.max(1, Math.round((L - 40) / 34));
+    for (let i = 1; i <= n; i++) {
+      const t = 20 + (L - 40) * i / (n + 1), cx = A[0] + ux * t, cy = A[1] + uy * t;
+      const pt = (f, s) => P(o, cx + ux * f + vx * s, cy + uy * f + vy * s, 0.2);
+      poly(svg, [pt(7, 0), pt(-1, 7), pt(-5.5, 7), pt(2.5, 0), pt(-5.5, -7), pt(-1, -7)], col);
+    }
   }
   function drawMap(svg, zones, progress, selected, onPick) {
     clear(svg);
@@ -48,6 +58,7 @@
     Object.keys(ROUTE).forEach(k => {
       const ids = ROUTE[k];
       for (let i = 0; i < ids.length - 1; i++) road(svg, o, ZPOS[ids[i]], ZPOS[ids[i + 1]], R[k].color, 7);
+      for (let i = 0; i < ids.length - 1; i++) arrows(svg, o, ZPOS[ids[i]], ZPOS[ids[i + 1]], R[k].arrow);
     });
     // 섬 가운데 장식
     plant(svg, o, 93, 93); plant(svg, o, 80, 108); plant(svg, o, 108, 80);
@@ -80,6 +91,7 @@
     const pg = g(svg, { class: 'float' });
     person(pg, o, cur[0] + 16, cur[1] + 18, '#FF7A6B');
     const signs = Object.keys(SIGNS).map(k => ({ road: k, pos: P(o, SIGNS[k][0], SIGNS[k][1], 0) }));
+    signs.push({ road: 'start', pos: P(o, ZPOS.train[0] + 30, ZPOS.train[1] + 30, 0) }); // 출발 표시: 훈련소 바로 아래
     return { labels, signs };
   }
 
